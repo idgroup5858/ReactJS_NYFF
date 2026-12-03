@@ -65,16 +65,21 @@ export default function KioskWelcome({
         )}
       </header>
 
-      <main className="relative grid flex-1 items-center gap-10 px-6 pb-10 sm:px-10 lg:grid-cols-[1.1fr_1fr]">
-        <div className="space-y-8">
-          <h1 className="text-5xl leading-[1.05] font-black tracking-tight text-neutral-950 sm:text-7xl lg:text-6xl xl:text-7xl">
+      {/*
+        Tik monitor (`md:portrait:`): hammasi markazda, ustma-ust — sarlavha → rasm → til → tugmalar. Chap ustun
+        `contents` bo'lib, bolalari to'g'ridan-to'g'ri `main` to'riga tushadi va rasm `order` bilan ular orasiga kiradi.
+        Yotiq monitorda — avvalgidek ikki ustun.
+      */}
+      <main className="relative grid flex-1 items-center gap-10 px-6 pb-10 sm:px-10 lg:landscape:grid-cols-[1.1fr_1fr] md:portrait:justify-items-center md:portrait:text-center">
+        <div className="space-y-8 md:portrait:contents">
+          <h1 className="text-5xl leading-[1.05] font-black tracking-tight text-neutral-950 sm:text-7xl lg:text-6xl xl:text-7xl md:portrait:text-7xl">
             {t.kiosk.welcomeTitle}
             <br />
             <span className="text-neutral-400">{t.kiosk.welcomeAccent}</span>
           </h1>
-          <p className="max-w-lg text-lg text-neutral-600">{t.kiosk.welcomeText}</p>
+          <p className="max-w-lg text-lg text-neutral-600 md:portrait:text-xl">{t.kiosk.welcomeText}</p>
 
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t.common.language}>
+          <div className="flex flex-wrap gap-2 md:portrait:order-2 md:portrait:justify-center" role="radiogroup" aria-label={t.common.language}>
             {LANGS.map((value: Lang) => (
               <button
                 key={value}
@@ -89,7 +94,7 @@ export default function KioskWelcome({
             ))}
           </div>
 
-          <div>
+          <div className="md:portrait:order-2 md:portrait:w-full md:portrait:max-w-4xl">
             <p className="mb-3 text-[11px] font-bold tracking-[0.2em] text-neutral-400 uppercase">{t.kiosk.chooseType}</p>
             {/* ikkitasi yonma-yon sig'masa (tor ustun) — ustma-ust; matn qisilmaydi */}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-3">
@@ -114,7 +119,7 @@ export default function KioskWelcome({
           </div>
         </div>
 
-        <div className="relative mx-auto hidden aspect-square w-full max-w-xl lg:block">
+        <div className="relative mx-auto hidden aspect-square w-full max-w-xl lg:block md:portrait:order-1 md:portrait:block md:portrait:max-w-2xl">
           <div className="absolute inset-[8%] rounded-full bg-taxi" />
           {/* dumaloq bezak rasmlar — foni shaffof PNG, oq doirada: o'rtadagi doirani to'ldiradi, kichiklari butunligicha */}
           {[

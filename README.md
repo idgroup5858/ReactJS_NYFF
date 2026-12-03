@@ -109,6 +109,10 @@ UPDATE SITE axaxaxaxa
                     npm install
                     npm run build
                     pm2 restart nest-app
+                    pm2 startup systemd
+                    pm2 save
+
+                    
 
 
   SERVER SETTINGS
@@ -166,6 +170,8 @@ UPDATE SITE axaxaxaxa
                 pm2 start dist/main.js --name newyork24
                 pm2 save
                 pm2 startup        # chiqargan buyruqni nusxalab ishga tushiring
+                pm2 startup systemd
+                pm2 save
 
                 Tekshirish:
 
