@@ -122,12 +122,12 @@ export default function KioskWelcome({
 
         <div className="relative mx-auto hidden aspect-square w-full max-w-xl lg:block md:portrait:order-1 md:portrait:block md:portrait:max-w-2xl">
           <div className="absolute inset-[8%] rounded-full bg-taxi" />
-          {/* dumaloq bezak rasmlar — foni shaffof PNG, oq doirada: o'rtadagi doirani to'ldiradi, kichiklari butunligicha */}
+          {/* dumaloq bezak rasmlar — foni shaffof PNG, oq doirada: uchalasi ham doirani to'ldiradi (2026-12-03: kichiklari ham) */}
           {[
             { fit: 'cover' as const, className: 'absolute inset-[14%] h-[72%] w-[72%] rounded-full bg-white shadow-2xl ring-8 ring-white' },
-            // kichik rasmlar ham o'rtadagidek: ichida oq, tashqarisida sariq chegara
-            { fit: 'contain' as const, className: `absolute top-[2%] left-[2%] h-[26%] w-[26%] rounded-full bg-white p-[3%] ${SMALL_RING}` },
-            { fit: 'contain' as const, className: `absolute right-[0%] bottom-[6%] h-[28%] w-[28%] rounded-full bg-white p-[3%] ${SMALL_RING}` },
+            // kichik rasmlar ham o'rtadagidek: ichida oq, tashqarisida sariq chegara; doira o'lchami o'zgarmagan
+            { fit: 'cover' as const, className: `absolute top-[2%] left-[2%] h-[26%] w-[26%] rounded-full bg-white ${SMALL_RING}` },
+            { fit: 'cover' as const, className: `absolute right-[0%] bottom-[6%] h-[28%] w-[28%] rounded-full bg-white ${SMALL_RING}` },
           ].map(({ fit, className }, index) =>
             heroImages ? (
               <FoodImage key={index} src={heroImages[index] ?? ''} alt="" fit={fit} className={className} />
