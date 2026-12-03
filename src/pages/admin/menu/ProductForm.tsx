@@ -40,8 +40,8 @@ export default function ProductForm({ product, categoryId, onClose }: { product:
   const [truck, setTruck] = useState(product?.truck ?? false)
   const [dineInOnly, setDineInOnly] = useState(product?.dineInOnly ?? false)
   const [recipe, setRecipe] = useState<RecipeDraft[]>(() => (product ? product.recipe.map((line) => recipeRow(line.ingredientId, String(line.qty))) : [recipeRow()]))
-  // faqat raqamlar; bo'sh yoki 0 — server `invalid_price` qaytaradi
-  const [price, setPrice] = useState(product && product.price > 0 ? String(product.price) : '')
+  // faqat raqamlar; 0 — bepul taom (sous), bo'sh — `invalid_price` (saqlashda)
+  const [price, setPrice] = useState(product ? String(product.price) : '')
   // nofaol filiallar ham ro'yxatda qoladi — ular bu yerda ko'rinmaydi, lekin belgisi o'chib ketmasin
   const [unavailable, setUnavailable] = useState<ID[]>(product?.unavailableBranchIds ?? [])
   const [saving, setSaving] = useState(false)
@@ -54,6 +54,8 @@ export default function ProductForm({ product, categoryId, onClose }: { product:
   const save = async (event: FormEvent) => {
     event.preventDefault()
     if (saving) return
+    // bo'sh narx `Number('') = 0` bo'lib, bilmasdan bepul saqlanib qolmasin
+    if (price === '') return showToast(t.errors.invalid_price, 'error')
     setSaving(true)
     try {
       await api.menu.saveProduct({
