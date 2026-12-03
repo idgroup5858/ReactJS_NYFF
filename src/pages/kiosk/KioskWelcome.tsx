@@ -66,11 +66,12 @@ export default function KioskWelcome({
       </header>
 
       {/*
-        Tik monitor (`md:portrait:`): hammasi markazda, ustma-ust — sarlavha → rasm → til → tugmalar. Chap ustun
+        Tik monitor (`md:portrait:`): hammasi markazda, ustma-ust — sarlavha → rasm → til → tugmalar; bitta to'p bo'lib
+        ekran o'rtasida turadi (`content-center` — qatorlar butun balandlikka yoyilmaydi, tugmalar pastga qochmaydi). Chap ustun
         `contents` bo'lib, bolalari to'g'ridan-to'g'ri `main` to'riga tushadi va rasm `order` bilan ular orasiga kiradi.
         Yotiq monitorda — avvalgidek ikki ustun.
       */}
-      <main className="relative grid flex-1 items-center gap-10 px-6 pb-10 sm:px-10 lg:landscape:grid-cols-[1.1fr_1fr] md:portrait:justify-items-center md:portrait:text-center">
+      <main className="relative grid flex-1 items-center gap-10 px-6 pb-10 sm:px-10 lg:landscape:grid-cols-[1.1fr_1fr] md:portrait:content-center md:portrait:justify-items-center md:portrait:text-center">
         <div className="space-y-8 md:portrait:contents">
           <h1 className="text-5xl leading-[1.05] font-black tracking-tight text-neutral-950 sm:text-7xl lg:text-6xl xl:text-7xl md:portrait:text-7xl">
             {t.kiosk.welcomeTitle}
