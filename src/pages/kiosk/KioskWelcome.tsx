@@ -1,10 +1,12 @@
 import { ChevronRight, MapPin, ShoppingBag, Utensils } from 'lucide-react'
+import { useState } from 'react'
 import { useKioskImages } from '@/api/queries'
 import Brand from '@/components/layout/Brand'
 import FoodImage from '@/components/ui/FoodImage'
 import { LANGS, type Branch, type Lang } from '@/domain/types'
 import { LANG_LABELS, useT } from '@/i18n'
 import { setLang, useSettings } from '@/store/settingsStore'
+import KioskAppSheet from './KioskAppSheet'
 import type { KioskOrderType } from './KioskCart'
 
 /**
@@ -38,6 +40,8 @@ export default function KioskWelcome({
   const kioskImages = useKioskImages()
   // yuklanguncha — bo'sh oq doiralar (ikonka miltillamasin)
   const heroImages = kioskImages.data ?? (kioskImages.error ? DEFAULT_HERO_IMAGES : null)
+  // pastdagi "Ilovani yuklab oling" oynasi — X bilan yopiladi; bosh sahifa qayta ochilganda yana chiqadi
+  const [appSheetOpen, setAppSheetOpen] = useState(true)
 
   const choices: { type: KioskOrderType; icon: typeof Utensils; title: string; hint: string }[] = [
     { type: 'dine_in', icon: Utensils, title: t.kiosk.dineIn, hint: t.kiosk.dineInHint },
@@ -45,7 +49,11 @@ export default function KioskWelcome({
   ]
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden">
+    // pastdagi oyna ochiq turganda tik kioskda sarlavha va rasm yuqoriroq turadi (rasm oyna ustida to'liq ko'rinsin);
+    // oyna yopilganda — silliq joyiga tushadi
+    <div
+      className={`relative flex min-h-screen flex-col overflow-hidden transition-[padding] duration-500 ease-out ${appSheetOpen ? 'lg:portrait:pb-[24rem]' : ''}`}
+    >
       <div className="pointer-events-none absolute -top-40 -right-40 h-[38rem] w-[38rem] rounded-full bg-taxi/40 blur-3xl" />
       <header className="relative flex items-center justify-between gap-4 px-6 py-5 sm:px-10">
         <Brand tone="light" size="lg" onHold={onBrandHold} />
@@ -138,6 +146,7 @@ export default function KioskWelcome({
         </div>
       </main>
 
+      {appSheetOpen && <KioskAppSheet onClose={() => setAppSheetOpen(false)} />}
     </div>
   )
 }

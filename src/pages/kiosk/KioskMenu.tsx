@@ -18,8 +18,8 @@ type Props = {
 }
 
 /**
- * Kiosk menyusi: katta sarlavha, qidiruv, rasmli kategoriyalar qatori va taomlar to'ri. Savatda taom bo'lsa pastda
- * suzuvchi qora "savat" kapsulasi.
+ * Kiosk menyusi: katta sarlavha va qidiruv, ostida chapda kategoriyalar ustuni ("rasm → nom" chip'lar, mavzudan
+ * qat'i nazar), o'ngda taomlar to'ri. Savatda taom bo'lsa pastda suzuvchi qora "savat" kapsulasi.
  */
 export default function KioskMenu({ menu, cartCounts, cartQty, cartTotal, onOpen, onCart }: Props) {
   const t = useT()
@@ -36,9 +36,14 @@ export default function KioskMenu({ menu, cartCounts, cartQty, cartTotal, onOpen
     search ? Object.values(p.name).some((name) => name.toLowerCase().includes(search)) : p.categoryId === categoryId,
   )
 
+  const pick = (id: ID) => {
+    setSelectedId(id)
+    setQuery('')
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 space-y-5 px-4 pt-2 sm:px-8">
+      <div className="shrink-0 px-4 pt-2 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h1 className="text-4xl leading-tight font-black tracking-tight text-neutral-950 sm:text-5xl">
             {t.kiosk.welcomeTitle} <span className="text-neutral-400">{t.kiosk.welcomeAccent}</span>
@@ -59,42 +64,39 @@ export default function KioskMenu({ menu, cartCounts, cartQty, cartTotal, onOpen
             )}
           </label>
         </div>
-
-        {!search && (
-          <div className="flex gap-3 overflow-x-auto pb-2 modern:grid modern:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] modern:gap-2.5">
-            {/* Zamonaviy: ikonkali "chip"lar to'r bo'lib */}
-            {categories.map((item) => (
-              <CategoryTile
-                key={item.id}
-                size="lg"
-                category={item}
-                active={item.id === categoryId}
-                onClick={() => setSelectedId(item.id)}
-              />
-            ))}
-          </div>
-        )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-32 sm:px-8">
-        <SectionTitle className="mb-4">{search ? t.kiosk.allResults(query.trim()) : category ? localize(category.name) : ''}</SectionTitle>
-        {/* menyu yuklanguncha bo'sh — "hech narsa topilmadi" chaqnab ketmasin */}
-        {!menu ? null : products.length === 0 ? (
-          <p className="py-16 text-center text-lg text-neutral-500">{t.kiosk.noResults}</p>
-        ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4">
-            {products.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                price={product.price}
-                size="lg"
-                badge={cartCounts.get(product.id)}
-                onClick={product.price !== null ? () => onOpen(product) : undefined}
-              />
-            ))}
-          </div>
-        )}
+      <div className="flex min-h-0 flex-1 gap-4 pt-4 sm:gap-6">
+        {/* chap ustun: kategoriyalar ustma-ust, "rasm → nom" (qidiruvda hech biri tanlanmagan; bosilsa qidiruv tozalanadi) */}
+        <nav
+          aria-label={t.admin.menu.categories}
+          className="flex w-56 shrink-0 flex-col gap-2.5 overflow-y-auto py-1 pr-1 pb-32 pl-4 sm:pl-8 lg:w-72"
+        >
+          {categories.map((item) => (
+            <CategoryTile key={item.id} size="lg" layout="row" category={item} active={!search && item.id === categoryId} onClick={() => pick(item.id)} />
+          ))}
+        </nav>
+
+        <div className="min-h-0 flex-1 overflow-y-auto pt-1 pr-4 pb-32 sm:pr-8">
+          <SectionTitle className="mb-4">{search ? t.kiosk.allResults(query.trim()) : category ? localize(category.name) : ''}</SectionTitle>
+          {/* menyu yuklanguncha bo'sh — "hech narsa topilmadi" chaqnab ketmasin */}
+          {!menu ? null : products.length === 0 ? (
+            <p className="py-16 text-center text-lg text-neutral-500">{t.kiosk.noResults}</p>
+          ) : (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4">
+              {products.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  price={product.price}
+                  size="lg"
+                  badge={cartCounts.get(product.id)}
+                  onClick={product.price !== null ? () => onOpen(product) : undefined}
+                />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {cartQty > 0 && (

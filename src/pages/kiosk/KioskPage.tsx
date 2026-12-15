@@ -20,6 +20,7 @@ import { useIdle } from '@/lib/useIdle'
 import { forgetScreenCode, readScreenCode, rememberScreenCode } from '@/store/screenCodes'
 import KioskCart, { type KioskLine, type KioskOrderType } from './KioskCart'
 import KioskDone from './KioskDone'
+import KioskAdsBanner from './KioskAdsBanner'
 import KioskMenu from './KioskMenu'
 import KioskPayment from './KioskPayment'
 import KioskTopBar from './KioskTopBar'
@@ -295,6 +296,9 @@ function KioskBranch({ branchId }: { branchId: string }) {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden">
+      {/* eng tepada reklama, navbar uning tagidan — menyu, savat, to'lov va yakunda ham (bir joyda: qadam almashganda
+          carousel boshidan boshlanmaydi) */}
+      <KioskAdsBanner />
       <KioskTopBar center={typeToggle} onStartOver={reset} onBrandHold={staff.onBrandHold} />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {step === 'menu' && <KioskMenu menu={typeMenu} cartCounts={cartCounts} cartQty={qty} cartTotal={total} onOpen={setDetail} onCart={() => setStep('cart')} />}

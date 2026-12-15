@@ -7,6 +7,7 @@ import type {
   Expense,
   ID,
   ImageFile,
+  KioskAds,
   Ingredient,
   IngredientGroup,
   Menu,
@@ -121,6 +122,11 @@ export const useImages = () => useQuery('images', () => http.get<ImageFile[]>('/
 /** Kiosk bosh ekranidagi 3 ta rasm (o'rtadagi, tepadagi, pastdagi) — ochiq: kiosk tokensiz o'qiydi, admin almashtiradi. */
 export const useKioskImages = () =>
   useQuery('kiosk-images', async () => (await http.get<{ images: string[] }>('/kiosk/images', undefined, { token: null })).images)
+/**
+ * Kiosk menyusi tepasidagi reklama — ochiq (kiosk tokensiz o'qiydi). Kiosk har yangi mijozda menyuni qayta ochadi —
+ * 15 soniyadan eski bo'lsa qayta yuklanadi, admin o'zgartirgani shunda yetib keladi.
+ */
+export const useKioskAds = () => useQuery('kiosk-ads', () => http.get<KioskAds>('/kiosk/ads', undefined, { token: null }))
 
 // ───────────────────────── Ombor ─────────────────────────
 

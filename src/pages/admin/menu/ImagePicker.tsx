@@ -15,7 +15,7 @@ const MAX_BYTES = 5 * 1024 * 1024
 type Props = {
   value: string
   onChange: (value: string) => void
-  /** yuklangan rasm qaysi papkaga: taom — `products`, kategoriya — `categories` */
+  /** yuklangan rasm qaysi papkaga: taom — `products`, kategoriya — `categories`, kiosk reklamasi — `ads` */
   folder: ImageFolder
 }
 
@@ -40,9 +40,12 @@ export default function ImagePicker({ value, onChange, folder }: Props) {
     reload()
   }, [reload])
 
+  // reklama to'rida — faqat `ads` papkasi (keng bannerlar); taom / kategoriya to'rida esa ular chiqmaydi
+  const ads = folder === 'ads'
+  const shown = files.filter((file) => (file.folder === 'ads') === ads)
   // bazada ishlatilgan, lekin papkada yo'q rasm (boshqa manzil) — oxirida
-  const used = [...categories.map((c) => c.image), ...products.map((p) => p.image)].filter(Boolean)
-  const images = [...new Set([...files.map((file) => file.path), ...used])]
+  const used = ads ? [] : [...categories.map((c) => c.image), ...products.map((p) => p.image)].filter(Boolean)
+  const images = [...new Set([...shown.map((file) => file.path), ...used])]
   const names = new Map(files.map((file) => [file.path, file.name]))
 
   const upload = async (list: FileList) => {
@@ -93,7 +96,7 @@ export default function ImagePicker({ value, onChange, folder }: Props) {
     <div className="space-y-2">
       <div className="flex items-center gap-3">
         <FoodImage src={value} alt="" className="h-16 w-16 shrink-0 rounded-card border border-neutral-200" />
-        <input value={value} onChange={(event) => onChange(event.target.value)} placeholder="/images/products/…" aria-label={t.common.image} className={`${inputClass} min-w-0`} />
+        <input value={value} onChange={(event) => onChange(event.target.value)} placeholder={`/images/${folder}/…`} aria-label={t.common.image} className={`${inputClass} min-w-0`} />
         <button
           type="button"
           onClick={() => fileInput.current?.click()}

@@ -1,7 +1,7 @@
 import { SERVER_URL } from '@/api/http'
 
-/** Taom va kategoriya rasmlari — backendning `uploads` papkasida (admin yuklaganlari ham), server manzilidan olinadi. */
-const SERVER_IMAGE = /^\/images\/(products|categories)\//
+/** Taom, kategoriya va kiosk reklamasi rasmlari — backendning `uploads` papkasida (admin yuklaganlari), server manzilidan. */
+const SERVER_IMAGE = /^\/images\/(products|categories|ads)\//
 
 /**
  * Rasm yo'li (`/images/...`) → `<img src>`. Taom / kategoriya rasmi — backenddan (`VITE_API_URL`, bo'sh bo'lsa shu

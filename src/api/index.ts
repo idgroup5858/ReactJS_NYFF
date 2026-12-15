@@ -12,6 +12,7 @@ import type {
   ID,
   ImageFile,
   ImageFolder,
+  KioskAds,
   Ingredient,
   IngredientGroup,
   IngredientUsage,
@@ -414,6 +415,8 @@ export const api = {
     },
     /** Kiosk bosh ekranidagi 3 ta rasm (o'rtadagi, tepadagi, pastdagi); bo'sh — doirada ikonka. */
     saveKiosk: (images: string[]) => then(http.put<{ images: string[] }>('/kiosk/images', { images }), 'kiosk-images'),
+    /** Kiosk menyusi tepasidagi reklama (ko'pi bilan 10 ta rasm, 2–60 soniya); bo'sh ro'yxat — standart ilova banneri. */
+    saveKioskAds: (ads: KioskAds) => then(http.put<KioskAds>('/kiosk/ads', ads), 'kiosk-ads'),
   },
   expenses: {
     create: (input: NewExpenseInput) => then(http.post<Expense>('/expenses', input), 'expenses', 'reports'),

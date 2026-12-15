@@ -17,6 +17,14 @@ type Props = {
 /** Karta / Click — shu yerda; `counter` — kassada (naqd yoki karta), buyurtma kassirni kutadi. */
 type Method = 'card' | 'click' | 'counter'
 
+/**
+ * Hali ulanmagan usullar: ro'yxatda "Tez kunda" belgisi bilan, bosilmaydi. To'lov ulanganda shu yerdan olib tashlanadi —
+ * qolgan oqim (terminal / QR ko'rsatmasi, "To'lovni tasdiqlash") joyida turibdi.
+ */
+const SOON: Method[] = ['card', 'click']
+/** ochilganda tanlangan turadi — hozir yagona ishlaydigan usul */
+const DEFAULT_METHOD: Method | null = 'counter'
+
 /** QR o'rnidagi bezak — 21×21 katakli naqsh (haqiqiy to'lov yo'q, demo). */
 function FakeQr() {
   const cells = Array.from({ length: 21 * 21 }, (_, index) => {
@@ -39,17 +47,20 @@ function FakeQr() {
 /**
  * To'lov (mobil ilovadagi "Order Confirmation"): karta yoki Click tanlanadi → ko'rsatma (terminal / QR) →
  * "To'lovni tasdiqlash". Yoki "Kassada to'layman" → "Buyurtma berish": raqam oladi va kassada to'laydi.
+ * Hozircha faqat "Kassada to'layman" ishlaydi (oldindan tanlangan), karta va Click — "Tez kunda" ([SOON]).
  */
 export default function KioskPayment({ total, orderType, onBack, onPay }: Props) {
   const t = useT()
-  const [method, setMethod] = useState<Method | null>(null)
+  const [method, setMethod] = useState<Method | null>(DEFAULT_METHOD)
   const [busy, setBusy] = useState(false)
 
-  const options: { value: Method; icon: typeof CreditCard; title: string; hint: string }[] = [
+  const all: { value: Method; icon: typeof CreditCard; title: string; hint: string }[] = [
     { value: 'card', icon: CreditCard, title: t.kiosk.payCard, hint: t.kiosk.payCardHint },
     { value: 'click', icon: Smartphone, title: t.kiosk.payClick, hint: t.kiosk.payClickHint },
     { value: 'counter', icon: Banknote, title: t.kiosk.payCounter, hint: t.kiosk.payCounterHint },
   ]
+  // ishlaydiganlari tepada, "Tez kunda"lari ostida
+  const options = [...all.filter((o) => !SOON.includes(o.value)), ...all.filter((o) => SOON.includes(o.value))]
 
   const pay = async () => {
     if (!method || busy) return
@@ -77,23 +88,31 @@ export default function KioskPayment({ total, orderType, onBack, onPay }: Props)
         <div className="space-y-3" role="radiogroup" aria-label={t.kiosk.payTitle}>
           {options.map(({ value, icon: Icon, title, hint }) => {
             const active = value === method
+            const soon = SOON.includes(value)
             return (
               <button
                 key={value}
                 type="button"
                 role="radio"
                 aria-checked={active}
+                disabled={soon}
                 onClick={() => setMethod(value)}
-                className={`flex w-full cursor-pointer items-center gap-4 rounded-card border-2 bg-white p-4 text-left shadow-card transition-colors ${active ? 'border-select bg-brand-50' : 'border-transparent hover:border-neutral-200'}`}
+                className={`flex w-full items-center gap-4 rounded-card border-2 bg-white p-4 text-left shadow-card transition-colors ${soon ? 'cursor-not-allowed border-transparent' : active ? 'cursor-pointer border-select bg-brand-50' : 'cursor-pointer border-transparent hover:border-neutral-200'}`}
               >
-                <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${active ? 'bg-coal text-taxi' : 'bg-neutral-100 text-neutral-500'}`}>
+                <span
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${active ? 'bg-coal text-taxi' : 'bg-neutral-100 text-neutral-500'} ${soon ? 'opacity-50' : ''}`}
+                >
                   <Icon size={26} />
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className={`min-w-0 flex-1 ${soon ? 'opacity-50' : ''}`}>
                   <span className="block text-xl font-extrabold">{title}</span>
                   <span className="block text-sm text-neutral-500">{hint}</span>
                 </span>
-                <span className={`h-6 w-6 shrink-0 rounded-full border-2 ${active ? 'border-select bg-select shadow-[inset_0_0_0_4px_white]' : 'border-neutral-300'}`} />
+                {soon ? (
+                  <span className="shrink-0 rounded-full bg-coal px-3 py-1.5 text-xs font-extrabold tracking-wide text-taxi uppercase">{t.kiosk.paySoon}</span>
+                ) : (
+                  <span className={`h-6 w-6 shrink-0 rounded-full border-2 ${active ? 'border-select bg-select shadow-[inset_0_0_0_4px_white]' : 'border-neutral-300'}`} />
+                )}
               </button>
             )
           })}

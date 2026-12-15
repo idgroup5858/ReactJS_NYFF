@@ -294,6 +294,10 @@
   .drawer-enter {
     animation: drawer-enter 0.2s ease-out;
   }
+  /* kiosk bosh sahifasidagi "Ilovani yuklab oling" oynasi pastdan chiqadi (biroz kechikib — avval sahifa ko'rinadi) */
+  .sheet-enter {
+    animation: sheet-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+  }
   .shake {
     animation: shake 0.32s ease-in-out;
   }
@@ -429,6 +433,15 @@
   }
 }
 
+@keyframes sheet-enter {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
 @keyframes shake {
   0%,
   100% {
@@ -447,6 +460,7 @@
 @media (prefers-reduced-motion: reduce) {
   .page-enter,
   .drawer-enter,
+  .sheet-enter,
   .shake,
   .queue-wiggle,
   .goodbye-blink {

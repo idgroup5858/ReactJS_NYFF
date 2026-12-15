@@ -25,6 +25,7 @@ export default defineConfig({
       '/socket.io': { target: 'http://localhost:3000', ws: true, changeOrigin: true },
       '/images/products': { target: 'http://localhost:3000', changeOrigin: true },
       '/images/categories': { target: 'http://localhost:3000', changeOrigin: true },
+      '/images/ads': { target: 'http://localhost:3000', changeOrigin: true },
     },
   },
   resolve: {

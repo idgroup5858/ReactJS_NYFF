@@ -162,6 +162,15 @@ backend bilan tekshirilgan. Qolgani: haqiqiy API manzili, FCM push, Click, iOS.
   og'irlik").** Kassa sahifasi brauzer «X» bilan yopilgach 30 daqiqa qayta ochilmasa — smena avtomatik yopiladi,
   adminga Telegram. Internet uzilishi (offline kassa) bilan farqlash — uzilish turi bo'yicha (toza yopilish / ping
   javobsiz), `shifts` da "kassa yopilgan vaqt" ustuni va har daqiqalik fon ishi kerak.
+- **Kiosk: karta / Click to'lovi va chek printeri (kelishilgan 2026-12-15, karta + Click ulanganda birga qilinadi).**
+  Hozir kioskda faqat "Kassada to'layman" ishlaydi (ochilganda tanlangan); "Bank kartasi" va "Click" — "Tez kunda"
+  belgisi bilan, bosilmaydi (`KioskPayment.tsx` → `SOON`; olib tashlansa qolgan oqim — terminal / QR, "To'lovni
+  tasdiqlash" — joyida). Shu ish bilan birga:
+  - kioskka **chek printeri** ulanadi (80 mm termoprinter, Windows'da standart printer; brauzer `--kiosk-printing`
+    bilan — oynasiz chiqadi);
+  - "Buyurtma qabul qilindi" ekranida **"Chekni chop etish"** tugmasi — kassada to'lanadigan buyurtmada mijoz raqamini
+    eslab qolmasa o'zi chop etadi (bir marta; keyin "Chek chiqarildi"). Karta / Click bilan to'langanida chek hozir
+    ham o'zi chiqadi (`KioskPage` → `printReceipt`).
 
 ## 3. Google Maps: xarajat va xavfsizlik
 

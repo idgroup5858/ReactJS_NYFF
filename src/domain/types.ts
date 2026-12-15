@@ -645,8 +645,27 @@ export interface Menu {
   products: MenuProduct[]
 }
 
-/** Admin rasm tanlaydigan papkalar (serverning `uploads/...` papkasi, yo'li — `/images/...`). */
-export type ImageFolder = 'products' | 'categories'
+/** Admin rasm tanlaydigan papkalar (serverning `uploads/...` papkasi, yo'li — `/images/...`); `ads` — kiosk reklamasi. */
+export type ImageFolder = 'products' | 'categories' | 'ads'
+
+/** Reklama rasmi bannerga qanday joylashadi: to'ldirib (ortig'i kesiladi), to'liq sig'dirib yoki cho'zib. */
+export type AdFit = 'cover' | 'contain' | 'fill'
+/** `cover` da rasmning qaysi qismi ko'rinadi. */
+export type AdPosition = 'top' | 'center' | 'bottom'
+
+export interface KioskAdSlide {
+  /** `/images/ads/aksiya.png` */
+  image: string
+  fit: AdFit
+  position: AdPosition
+}
+
+/** Kiosk menyusi tepasidagi reklama (`GET /kiosk/ads`); `slides` bo'sh — kioskning standart "Ilovani yuklab oling" banneri. */
+export interface KioskAds {
+  slides: KioskAdSlide[]
+  /** bittadan ko'p rasm bo'lsa — shuncha soniyada almashadi (2–60) */
+  intervalSec: number
+}
 
 /** Papkadagi rasm (`GET /images`) yoki yuklangani (`POST /images`). */
 export interface ImageFile {
