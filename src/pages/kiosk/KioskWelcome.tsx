@@ -100,7 +100,7 @@ export default function KioskWelcome({
                 role="radio"
                 aria-checked={value === lang}
                 onClick={() => setLang(value)}
-                className={`flex h-12 cursor-pointer items-center gap-2.5 rounded border-2 px-4 text-base font-bold whitespace-nowrap transition-colors ${value === lang ? 'border-select bg-taxi text-coal' : 'border-transparent bg-white text-neutral-600 shadow-card hover:border-neutral-200'}`}
+                className={`flex h-12 cursor-pointer items-center gap-2.5 rounded border-2 px-4 text-base font-bold whitespace-nowrap transition-colors lg:portrait:px-3 ${value === lang ? 'border-select bg-taxi text-coal' : 'border-transparent bg-white text-neutral-600 shadow-card hover:border-neutral-200'}`}
               >
                 <Flag src={flag} />
                 <span>{label}</span>

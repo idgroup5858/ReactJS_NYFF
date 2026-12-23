@@ -6,6 +6,7 @@ import { SectionTitle } from '@/components/ui/Card'
 import type { ID, Menu, MenuProduct } from '@/domain/types'
 import { useLocalize, useT } from '@/i18n'
 import { formatMoney } from '@/lib/format'
+import { searchKey } from './i18n/kioskLang'
 
 type Props = {
   /** filial menyusi (faqat sotuvdagilar, tartiblangan); `undefined` — hali yuklanmoqda */
@@ -30,10 +31,10 @@ export default function KioskMenu({ menu, cartCounts, cartQty, cartTotal, onOpen
   const categories = menu?.categories ?? []
   const categoryId = categories.some((c) => c.id === selectedId) ? selectedId : (categories[0]?.id ?? null)
   const category = categories.find((c) => c.id === categoryId)
-  const search = query.trim().toLowerCase()
+  const search = searchKey(query.trim())
 
   const products = (menu?.products ?? []).filter((p) =>
-    search ? [...Object.values(p.name), localize(p.name)].some((name) => name.toLowerCase().includes(search)) : p.categoryId === categoryId,
+    search ? [...Object.values(p.name), localize(p.name)].some((name) => searchKey(name).includes(search)) : p.categoryId === categoryId,
   )
 
   const pick = (id: ID) => {

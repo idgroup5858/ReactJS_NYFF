@@ -4,6 +4,7 @@ import india from '@/assets/flags/in.svg'
 import kr from '@/assets/flags/kr.svg'
 import pk from '@/assets/flags/pk.svg'
 import ru from '@/assets/flags/ru.svg'
+import tr from '@/assets/flags/tr.svg'
 import uz from '@/assets/flags/uz.svg'
 import { LANGS, type Lang } from '@/domain/types'
 import { LANG_LABELS } from '@/i18n'
@@ -12,7 +13,7 @@ import { LANG_LABELS } from '@/i18n'
  * Faqat kioskda bor tillar. `Lang` ga ataylab QO'SHILMAGAN: kassa, oshxona, admin, TV va chek `Lang` (uz / ru / en) bilan
  * ishlaydi — bu tillar ularga o'tib ketsa TypeScript xato beradi. Serverga ham til yuborilmaydi (faqat taom id si va soni).
  */
-export const FOREIGN_LANGS = ['zh', 'ko', 'hi', 'ur'] as const
+export const FOREIGN_LANGS = ['tr', 'zh', 'ko', 'hi', 'ur'] as const
 export type ForeignLang = (typeof FOREIGN_LANGS)[number]
 export type KioskLang = Lang | ForeignLang
 
@@ -23,6 +24,7 @@ export const KIOSK_LANGS: { value: KioskLang; label: string; flag: string }[] = 
   { value: 'uz', label: LANG_LABELS.uz, flag: uz },
   { value: 'ru', label: LANG_LABELS.ru, flag: ru },
   { value: 'en', label: LANG_LABELS.en, flag: gb },
+  { value: 'tr', label: 'Türkçe', flag: tr },
   { value: 'zh', label: '中文', flag: cn },
   { value: 'ko', label: '한국어', flag: kr },
   { value: 'hi', label: 'हिन्दी', flag: india },
