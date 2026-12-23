@@ -19,6 +19,29 @@ export function addDays(key: DateKey, days: number): DateKey {
   return dateKey(date)
 }
 
+/** Oy kaliti: `2026-10-23` → `2026-10` (`<input type="month">` va backend shakli). */
+export const monthOf = (key: DateKey): string => key.slice(0, 7)
+
+/** Oyning birinchi kuni: `2026-10` → `2026-10-01`. */
+export const monthStart = (month: string): DateKey => `${month}-01`
+
+/** Oyning oxirgi kuni: `2026-10` → `2026-10-31`. */
+export function monthEnd(month: string): DateKey {
+  const date = parseDateKey(monthStart(month))
+  return dateKey(new Date(date.getFullYear(), date.getMonth() + 1, 0))
+}
+
+/** [months] oy oldinga (manfiy — orqaga): `2026-01`, −1 → `2025-12`. */
+export function addMonths(month: string, months: number): string {
+  const date = parseDateKey(monthStart(month))
+  return monthOf(dateKey(new Date(date.getFullYear(), date.getMonth() + months, 1)))
+}
+
+/** Hafta kuni: 1 — dushanba … 7 — yakshanba. */
+export function weekdayOf(key: DateKey): number {
+  return parseDateKey(key).getDay() || 7
+}
+
 /** [from] dan [to] gacha (ikkalasi ham kiradi) har bir kun. */
 export function dateRange(from: DateKey, to: DateKey): DateKey[] {
   const days: DateKey[] = []

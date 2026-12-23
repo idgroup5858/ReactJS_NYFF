@@ -838,3 +838,316 @@ export interface TelegramStatus {
   link: string | null
   chats: TelegramChatInfo[]
 }
+
+// ───────────────────────── HR davomat (filial «NYFF HR» dan keladi, oylik shu yerda belgilanadi) ─────────────────────────
+
+/** smena: kunduzgi / tungi / to'liq */
+export type HrShift = 'day' | 'night' | 'full'
+/** ish haqi reja bo'yicha: oylik / kunlik / soatbay */
+export type HrPayType = 'monthly' | 'daily' | 'hourly'
+/** qo'shimcha ish haqi: soatiga yoki har safar bir summa */
+export type HrOvertimeType = 'hourly' | 'bonus'
+export type HrPenaltyKind = 'fixed' | 'percent'
+export type HrLeaveType = 'days' | 'hours'
+export type HrPaymentType = 'advance' | 'salary' | 'bonus' | 'debt'
+export type HrPaymentMethod = 'cash' | 'card' | 'corporate'
+export type HrEventStatus = 'checkIn' | 'checkOut' | 'breakOut' | 'breakIn' | 'overtimeIn' | 'overtimeOut'
+/** `inactive` — xodim qo'shilishidan oldingi / bo'shatilgandan keyingi kun; `noPlan` — rejasiz xodim kelmagan kun */
+export type HrDayStatus = 'present' | 'late' | 'absent' | 'leave' | 'dayOff' | 'future' | 'noPlan' | 'inactive'
+
+export const HR_SHIFTS: HrShift[] = ['day', 'night', 'full']
+export const HR_PAY_TYPES: HrPayType[] = ['monthly', 'daily', 'hourly']
+export const HR_OVERTIME_TYPES: HrOvertimeType[] = ['hourly', 'bonus']
+export const HR_PENALTY_KINDS: HrPenaltyKind[] = ['fixed', 'percent']
+export const HR_LEAVE_TYPES: HrLeaveType[] = ['days', 'hours']
+export const HR_PAYMENT_TYPES: HrPaymentType[] = ['advance', 'salary', 'bonus', 'debt']
+export const HR_PAYMENT_METHODS: HrPaymentMethod[] = ['cash', 'card', 'corporate']
+
+/** Filial HR dasturi («NYFF HR») bilan aloqa — ma'lumot kelyaptimi. */
+export interface HrBranchLink {
+  id: ID
+  name: string
+  /** HR kaliti yaratilganmi ("Filiallar" → "HR kaliti") */
+  hasKey: boolean
+  /** HR dasturining oxirgi murojaati (istalgan versiya); `null` — hech qachon */
+  hrSeenAt: string | null
+  /** davomat oxirgi kelgan vaqt; `null`, lekin `hrSeenAt` bor — dastur eski, yangilash kerak */
+  syncedAt: string | null
+  importedAt: string | null
+  /** faol xodimlar */
+  staffCount: number
+}
+
+export interface HrStaff {
+  id: ID
+  branchId: ID
+  /** tabel raqami (terminaldagi raqam) — filial ichida takrorlanmas */
+  employeeNo: number
+  firstName: string
+  lastName: string
+  middleName: string | null
+  /** "Familiya Ism Otasining ismi" */
+  fullName: string
+  status: 'active' | 'dismissed'
+  dismissedAt: DateKey | null
+  addedAt: DateKey
+  /** rejaga qarab oylik / kunlik / soatlik haq; rejasiz — qat'iy oylik; 0 — belgilanmagan */
+  salary: number
+  overtimeRate: number
+  overtimeType: HrOvertimeType
+  planId: ID | null
+  /** rejasiz — doim `false` */
+  penaltyEnabled: boolean
+}
+
+export interface HrPlan {
+  id: ID
+  /** `null` — hamma filial uchun */
+  branchId: ID | null
+  name: string
+  shift: HrShift
+  payType: HrPayType
+  /** `null` — filialdagi eski dasturdan ko'chirilgan, vaqti kiritilmagan reja (yangisida doim bor) */
+  checkIn: string | null
+  checkOut: string | null
+  breakStart: string | null
+  breakEnd: string | null
+  overtimeIn: string | null
+  overtimeOut: string | null
+  checkPenalty: boolean
+  breakPenalty: boolean
+  overtimePenalty: boolean
+  /** 1 — dushanba … 7 — yakshanba */
+  workDays: number[]
+  /** shu rejadagi faol xodimlar (faqat ro'yxatda aniq) */
+  staffCount: number
+}
+
+export interface HrPenalty {
+  id: ID
+  branchId: ID | null
+  payType: HrPayType
+  /** shuncha daqiqadan oshsa */
+  thresholdMinutes: number
+  amount: number
+  /** `percent` — belgilangan ish haqidan foiz */
+  kind: HrPenaltyKind
+}
+
+export interface HrLeave {
+  id: ID
+  staffId: ID
+  branchId: ID
+  staffName: string
+  employeeNo: number
+  type: HrLeaveType
+  /** `days` */
+  dateFrom: DateKey | null
+  dateTo: DateKey | null
+  /** `hours` */
+  date: DateKey | null
+  timeFrom: string | null
+  timeTo: string | null
+  comment: string | null
+  createdAt: string
+}
+
+export interface HrPayment {
+  id: ID
+  staffId: ID
+  branchId: ID
+  staffName: string
+  employeeNo: number
+  type: HrPaymentType
+  amount: number
+  method: HrPaymentMethod
+  comment: string | null
+  /** qaysi oy hisobiga — shu sanadan */
+  date: DateKey
+  time: string
+  createdAt: string
+}
+
+export interface HrSalary {
+  /** `fixed` — rejasiz xodim: davomatga bog'liq emas, qat'iy oylik */
+  mode: 'calculated' | 'fixed'
+  hourlyRate: number
+  earned: number
+  planAmount: number
+  normalAmount: number
+  penaltyAmount: number
+  overtimeAmount: number
+  /** earned − penaltyAmount + overtimeAmount */
+  total: number
+}
+
+/** Davomiyliklar — soniyada. */
+export interface HrTotals {
+  workSeconds: number
+  normalSeconds: number
+  overtimeSeconds: number
+  penaltySeconds: number
+  planSeconds: number
+  overtimeCount: number
+  workDays: number
+  presentDays: number
+  absentDays: number
+}
+
+export interface HrTodayItem {
+  staffId: ID
+  branchId: ID
+  employeeNo: number
+  fullName: string
+  planName: string | null
+  status: HrDayStatus
+  firstIn: string | null
+  lastOut: string | null
+  lateSeconds: number
+}
+
+export interface HrToday {
+  date: DateKey
+  total: number
+  /** kech kelganlar ham */
+  present: number
+  late: number
+  absent: number
+  onLeave: number
+  items: HrTodayItem[]
+}
+
+export interface HrMonthRow {
+  staff: HrStaff
+  planName: string | null
+  payType: HrPayType | null
+  days: Record<DateKey, HrDayStatus>
+  /** kechikkan kunlar ham */
+  presentDays: number
+  lateDays: number
+  absentDays: number
+  /** butun oydagi ish kunlari (reja bo'yicha) */
+  workDays: number
+  workSeconds: number
+  overtimeSeconds: number
+  penaltySeconds: number
+  salary: HrSalary
+  /** shu oy: avans + oylik */
+  paid: number
+  /** shu oy (oylikdan ayrilmaydi) */
+  bonus: number
+  /** hamma vaqtdagi qarzlar */
+  debtTotal: number
+  /** salary.total − paid; manfiy — ortiqcha berilgan */
+  toPay: number
+}
+
+export interface HrMonth {
+  month: string
+  days: DateKey[]
+  /** faol xodimlar va shu oyda (yoki keyin) bo'shatilganlar */
+  items: HrMonthRow[]
+}
+
+export interface HrMark {
+  time: string
+  status: HrEventStatus
+  label: string | null
+}
+
+export interface HrSegment {
+  in: HrMark | null
+  out: HrMark | null
+  planIn: string | null
+  planOut: string | null
+  lateSeconds: number
+  earlySeconds: number
+  workSeconds: number
+  isOvertime: boolean
+  isLeave: boolean
+}
+
+export interface HrDay {
+  date: DateKey
+  isWorkDay: boolean
+  status: HrDayStatus
+  leave: { id: ID; type: HrLeaveType; comment: string | null } | null
+  segments: HrSegment[]
+  events: HrMark[]
+  firstIn: string | null
+  lastOut: string | null
+  workSeconds: number
+  penaltySeconds: number
+  overtimeSeconds: number
+}
+
+/** Xodimning kunma-kun davomati va shu oraliq uchun hisob. */
+export interface HrAttendance {
+  staff: HrStaff
+  plan: HrPlan | null
+  days: HrDay[]
+  totals: HrTotals
+  salary: HrSalary
+}
+
+/** Xodimning bir oylik puli: hisoblangan, berilgan, qolgan va shu oy to'lovlari (yangisi birinchi). */
+export interface HrStaffMonth {
+  month: string
+  salary: HrSalary
+  paid: number
+  bonus: number
+  /** shu oydagi qarzlar */
+  debt: number
+  debtTotal: number
+  toPay: number
+  payments: HrPayment[]
+}
+
+/** Terminaldan bitta o'tish. */
+export interface HrEventRow {
+  staffId: ID
+  branchId: ID
+  employeeNo: number
+  fullName: string
+  occurredAt: string
+  date: DateKey
+  time: string
+  status: HrEventStatus
+  label: string | null
+}
+
+/** HR boti xabarlari: har o'tish yoki kunning faqat birinchi kelishi. */
+export type HrBotEventMode = 'all' | 'first'
+
+export interface HrBotManager {
+  id: number
+  chatId: string
+  /** Telegram `@username` */
+  username: string | null
+  name: string
+  /** `null` — hamma filial */
+  branchId: ID | null
+  linkedAt: string
+}
+
+export interface HrBotBranch {
+  id: ID
+  name: string
+  /** faqat shu filial xabarlari uchun rahbar havolasi */
+  link: string | null
+  hrSeenAt: string | null
+  /** filial umumiy bot bilan oxirgi gaplashgan vaqt (server ishga tushgandan beri) */
+  botSeenAt: string | null
+}
+
+/** `GET /telegram/hr` — hamma filial uchun bitta HR boti: kirish-chiqish va to'lov xabarlari. */
+export interface HrBotStatus {
+  bot: { id: number; username: string; name: string } | null
+  running: boolean
+  language: 'uz' | 'ru'
+  eventMode: HrBotEventMode
+  /** hamma filial xabarlari uchun rahbar havolasi */
+  link: string | null
+  branches: HrBotBranch[]
+  managers: HrBotManager[]
+}

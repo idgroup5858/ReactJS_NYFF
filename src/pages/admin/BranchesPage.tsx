@@ -30,9 +30,10 @@ import { hasZone } from '@/domain/rules'
 import type { Branch, ID, WorkHours } from '@/domain/types'
 import type { Dict } from '@/i18n/uz'
 import { errorMessage, useT } from '@/i18n'
+import { agoText, isFresh } from '@/lib/ago'
 import { formatDateTime, formatDeliveryFee, formatMoney, formatNumber } from '@/lib/format'
 import { confirmDialog, showToast } from '@/lib/swal'
-import { minutesSince, useNow, useToday } from '@/lib/useNow'
+import { useNow, useToday } from '@/lib/useNow'
 import { rememberScreenCode, type ScreenKind } from '@/store/screenCodes'
 import BranchKeyModal, { type BranchKeyKind } from './BranchKeyModal'
 import OnlineStatePill from './delivery/OnlineStatePill'
@@ -42,22 +43,10 @@ import ScreenCodeModal from './ScreenCodeModal'
 
 const DEFAULT_HOURS: WorkHours = { open: '09:00', close: '23:00' }
 
-/** HR shu vaqt ichida murojaat qilgan bo'lsa — ishlayapti (HR har 5 daqiqada o'zini bildiradi). */
-const HR_FRESH_MINUTES = 15
-
 /** "HR: 3 daqiqa oldin" — filial HR tizimi oxirgi marta qachon murojaat qilgan; `fresh` — yaqinda (ishlayapti). */
 function hrSeenText(hrSeenAt: string | null, now: Date, t: Dict): { text: string; fresh: boolean } {
   if (!hrSeenAt) return { text: t.admin.branches.hrNever, fresh: false }
-  const minutes = Math.max(0, Math.floor(minutesSince(hrSeenAt, now)))
-  const ago =
-    minutes < 1
-      ? t.admin.branches.agoNow
-      : minutes < 60
-        ? t.admin.branches.agoMinutes(minutes)
-        : minutes < 48 * 60
-          ? t.admin.branches.agoHours(Math.floor(minutes / 60))
-          : t.admin.branches.agoDays(Math.floor(minutes / 1440))
-  return { text: t.admin.branches.hrSeen(ago), fresh: minutes < HR_FRESH_MINUTES }
+  return { text: t.admin.branches.hrSeen(agoText(hrSeenAt, now, t)), fresh: isFresh(hrSeenAt, now) }
 }
 
 /**

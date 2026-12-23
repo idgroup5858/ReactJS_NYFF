@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BarChart3, Boxes, ChefHat, ClipboardList, Clock, Package, PackagePlus, Receipt, ShoppingBag, Sparkles, Store, Users, UtensilsCrossed } from 'lucide-react'
+import { ArrowLeftRight, BarChart3, Boxes, CalendarCheck, ChefHat, ClipboardList, Clock, Package, PackagePlus, Receipt, ShoppingBag, Sparkles, Store, Users, UtensilsCrossed } from 'lucide-react'
 import { useLowStock, useOverview } from '@/api/queries'
 import { useCurrentUser } from '@/api/session'
 import { useT } from '@/i18n'
@@ -52,6 +52,7 @@ export function useBackOfficeNav(): NavGroup[] {
       { to: '/admin/menyu', label: t.admin.nav.menu, icon: UtensilsCrossed },
       { to: '/admin/filiallar', label: t.admin.nav.branches, icon: Store },
       { to: '/admin/xodimlar', label: t.admin.nav.staff, icon: Users },
+      { to: '/admin/hr', label: t.admin.nav.hr, icon: CalendarCheck },
       { to: '/admin/chiqimlar', label: t.admin.nav.expenses, icon: Receipt },
     ],
   }

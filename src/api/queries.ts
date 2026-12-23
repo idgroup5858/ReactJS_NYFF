@@ -5,6 +5,17 @@ import type {
   CourierStatus,
   DateKey,
   Expense,
+  HrAttendance,
+  HrBotStatus,
+  HrBranchLink,
+  HrEventRow,
+  HrLeave,
+  HrMonth,
+  HrPenalty,
+  HrPlan,
+  HrStaff,
+  HrStaffMonth,
+  HrToday,
   ID,
   ImageFile,
   KioskAds,
@@ -248,6 +259,48 @@ export const useConsumption = (range: { from: DateKey; to: DateKey; branchId?: I
 /** Admin bosh sahifasi ko'rsatkichlari — faqat admin (boshqa rolda `enabled: false`). */
 export const useOverview = (options: HookOptions = {}) =>
   useQuery(on('reports:overview', options), () => http.get<Overview>('/reports/overview'), options)
+
+// ───────────────────────── HR davomat (faqat admin) ─────────────────────────
+
+/** Filiallar HR dasturi bilan aloqasi: kalit bormi, oxirgi murojaat va oxirgi kelgan davomat. */
+export const useHrBranches = (options: HookOptions = {}) =>
+  useQuery(on('hr:branches', options), () => http.get<HrBranchLink[]>('/hr-admin/branches'), options)
+
+/** Bugun kim keldi, kechikdi, kelmadi, ruxsatda; [branchId] berilmasa — hamma filial. */
+export const useHrToday = (branchId?: ID, options: HookOptions = {}) =>
+  useQuery(on(keyOf('hr:today', { branchId }), options), () => http.get<HrToday>('/hr-admin/today', { branchId }), options)
+
+/** Bir oy: har xodimning kunlari, jami va oyligi (sahifalanmaydi — qidiruv va sahifalash ekranda). */
+export const useHrMonth = (params: { month: string; branchId?: ID }, options: HookOptions = {}) =>
+  useQuery(on(keyOf('hr:month', params), options), () => http.get<HrMonth>('/hr-admin/month', params), options)
+
+/** Faol xodimlar — tanlash ro'yxati uchun. */
+export const useHrStaff = (branchId?: ID, options: HookOptions = {}) =>
+  useQuery(on(keyOf('hr:staff', { branchId }), options), () => http.get<HrStaff[]>('/hr-admin/staff', { branchId }), options)
+
+/** Xodimning kunma-kun davomati; [includeLeave] — ruxsat kunlari ham oylikka qo'shilgan hisob. */
+export const useHrAttendance = (staffId: ID, params: { from: DateKey; to: DateKey; includeLeave?: boolean }) =>
+  useQuery(keyOf(`hr:attendance:${staffId}`, params), () => http.get<HrAttendance>(`/hr-admin/staff/${staffId}/attendance`, params))
+
+/** Xodimning bir oylik puli va shu oy to'lovlari. */
+export const useHrStaffMonth = (staffId: ID, month: string) =>
+  useQuery(keyOf(`hr:pay:${staffId}`, { month }), () => http.get<HrStaffMonth>(`/hr-admin/staff/${staffId}/month`, { month }))
+
+export const useHrPlans = () => useQuery('hr:plans', () => http.get<HrPlan[]>('/hr-admin/plans'))
+
+export const useHrPenalties = () => useQuery('hr:penalties', () => http.get<HrPenalty[]>('/hr-admin/penalties'))
+
+/** Ruxsatlar (yangisi birinchi). */
+export const useHrLeaves = (params: { branchId?: ID; staffId?: ID; search?: string; page?: number; limit?: number }) =>
+  useQuery(keyOf('hr:leaves', params), () => http.get<Page<HrLeave>>('/hr-admin/leaves', params))
+
+/** Terminaldan o'tishlar (yangisi birinchi). */
+export const useHrEvents = (params: { branchId?: ID; from?: DateKey; to?: DateKey; search?: string; page?: number; limit?: number }, options: HookOptions = {}) =>
+  useQuery(on(keyOf('hr:events', params), options), () => http.get<Page<HrEventRow>>('/hr-admin/events', params), options)
+
+/** Umumiy HR boti holati: rahbarlar, havolalar, filiallar aloqasi — «Start» bosgan rahbar o'zi chiqishi uchun `refetchMs`. */
+export const useHrBotStatus = (options: HookOptions = {}) =>
+  useQuery(on('telegram:hr', options), () => http.get<HrBotStatus>('/telegram/hr'), options)
 
 // ───────────────────────── AI yordamchi (faqat admin) ─────────────────────────
 

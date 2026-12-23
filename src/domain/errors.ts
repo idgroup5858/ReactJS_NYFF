@@ -74,6 +74,9 @@ export type ErrorCode =
   | 'invalid_employee_no'
   /** Telegram bot ulanmagan yoki hech bir admin chatiga yetmadi — ruxsat so'rab bo'lmaydi */
   | 'faceid_request_unavailable'
+  // ── HR davomat (admin "HR davomat" bo'limi) ──
+  /** tugash sanasi / vaqti boshlanishidan oldin */
+  | 'invalid_period'
   /** server javob bermadi (tarmoq / server o'chiq) */
   | 'network'
 

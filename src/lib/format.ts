@@ -1,5 +1,5 @@
 import { baseUnitOf, fromBase, splitPacks, toBase } from '@/domain/units'
-import type { OnlineInfo, OrderType, StockUnit } from '@/domain/types'
+import type { DateKey, OnlineInfo, OrderType, StockUnit } from '@/domain/types'
 import type { Dict } from '@/i18n/uz'
 
 /**
@@ -87,6 +87,20 @@ export function formatTime(iso: string): string {
 export function formatDateTime(iso: string): string {
   const date = new Date(iso)
   return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${formatTime(iso)}`
+}
+
+/** Sana kaliti: `2026-10-23` → "23.10.2026". */
+export function formatDateKey(key: DateKey): string {
+  return key.split('-').reverse().join('.')
+}
+
+/** Kun ichidagi vaqt: "09:00:00" → "09:00". */
+export const formatClock = (time: string): string => time.slice(0, 5)
+
+/** Davomiylik (soniyada): "8 soat 30 daq", "25 daq"; 1 daqiqadan kam (0 emas) — "1 daq". */
+export function formatDuration(seconds: number, t: Dict): string {
+  const total = seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : 0
+  return t.hr.duration(Math.floor(total / 60), total % 60)
 }
 
 /**

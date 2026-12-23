@@ -9,6 +9,13 @@ import type {
   Expense,
   FaceIdRequest,
   ExpenseKind,
+  HrBotEventMode,
+  HrBotStatus,
+  HrLeave,
+  HrPayment,
+  HrPenalty,
+  HrPlan,
+  HrStaff,
   ID,
   ImageFile,
   ImageFolder,
@@ -204,6 +211,21 @@ export interface NewExpenseInput {
   note?: string
 }
 
+/** Xodimning haq shartlari — faqat yuborilgan maydon o'zgaradi. */
+export type HrTermsInput = Partial<Pick<HrStaff, 'salary' | 'overtimeRate' | 'overtimeType' | 'planId' | 'penaltyEnabled'>>
+
+export type HrPlanInput = Omit<HrPlan, 'id' | 'staffCount'> & { id?: ID }
+
+export type HrPenaltyInput = Omit<HrPenalty, 'id'> & { id?: ID }
+
+/** Ruxsat muddati: kunlar (`dateFrom`–`dateTo`) yoki bir kundagi soatlar (`date`, `timeFrom`–`timeTo`). */
+export type HrLeavePeriod = Pick<HrLeave, 'type' | 'dateFrom' | 'dateTo' | 'date' | 'timeFrom' | 'timeTo' | 'comment'>
+
+/** Kimga: bitta xodim yoki hamma ([branchId] berilsa — shu filialdagilar). */
+export type HrLeaveTarget = { staffId: ID } | { allStaff: true; branchId?: ID }
+
+export type HrPaymentInput = Pick<HrPayment, 'type' | 'amount' | 'method' | 'comment' | 'date' | 'time'>
+
 /** Buyruqdan keyin bog'liq ro'yxatlarni yangilab, natijani qaytaradi. */
 async function then<T>(promise: Promise<T>, ...prefixes: string[]): Promise<T> {
   const result = await promise
@@ -213,6 +235,13 @@ async function then<T>(promise: Promise<T>, ...prefixes: string[]): Promise<T> {
 
 /** Buyurtma o'zgarsa — ro'yxatlar, TV, smena tushumi, qoldiq va hisobotlar. */
 const ORDER_KEYS = ['orders:', 'tv:', 'shift:', 'shifts', 'stock', 'movements', 'reports']
+
+/** Reja, jarima, ruxsat yoki haq o'zgarsa — davomat holati va hisoblangan oylik hamma joyda yangilanadi. */
+const HR_CALC_KEYS = ['hr:today', 'hr:month', 'hr:attendance:', 'hr:pay:']
+/** To'lov davomatga ta'sir qilmaydi — faqat berilgan va qolgan pul. */
+const HR_MONEY_KEYS = ['hr:month', 'hr:pay:']
+/** Filial yoki uning HR kaliti o'zgarsa — HR aloqasi va HR boti filiallari ro'yxati. */
+const HR_BRANCH_KEYS = ['hr:branches', 'telegram:hr']
 
 export const api = {
   orders: {
@@ -331,9 +360,9 @@ export const api = {
   },
   branches: {
     save: ({ id, ...input }: BranchInput) =>
-      then(id ? http.patch<Branch>(`/branches/${id}`, input) : http.post<Branch>('/branches', input), 'branches', 'warehouses', 'menu:'),
+      then(id ? http.patch<Branch>(`/branches/${id}`, input) : http.post<Branch>('/branches', input), 'branches', 'warehouses', 'menu:', ...HR_BRANCH_KEYS),
     /** faqat ishlatilmagan filial — ombori ham o'chadi (aks holda `in_use`) */
-    remove: (id: ID) => then(http.delete<void>(`/branches/${id}`), 'branches', 'warehouses', 'stock', 'products', 'menu:'),
+    remove: (id: ID) => then(http.delete<void>(`/branches/${id}`), 'branches', 'warehouses', 'stock', 'products', 'menu:', ...HR_BRANCH_KEYS),
     saveDelivery: (branchId: ID, input: DeliveryInput) =>
       then(http.put<Branch>(`/branches/${branchId}/delivery`, input), 'branches'),
     setOnline: (branchId: ID, enabled: boolean) =>
@@ -366,7 +395,12 @@ export const api = {
       return { minus: stock.filter((s) => s.qty < 0).length, plus: stock.filter((s) => s.qty > 0).length }
     },
     /** filial HR tizimi kalitini yangilash — eskisi bilan HR endi ulana olmaydi */
-    renewHrKey: (branchId: ID) => then(http.post<{ key: string }>(`/branches/${branchId}/hr-key`), `hr-key:${branchId}`),
+    renewHrKey: (branchId: ID) => then(http.post<{ key: string }>(`/branches/${branchId}/hr-key`), `hr-key:${branchId}`, ...HR_BRANCH_KEYS),
+    /**
+     * filialning HR davomatdagi hamma ma'lumotini tozalash — HR dasturi boshidan yuboradi; admin panelda to'lov
+     * kiritilgan bo'lsa — `in_use`
+     */
+    resetHr: (branchId: ID) => then(http.post<void>(`/hr-admin/branches/${branchId}/reset`), 'hr:'),
     /** offline kassa (Electron) kalitini yangilash — eskisi bilan kassa kompyuteri endi ulana olmaydi */
     renewOfflineKey: (branchId: ID) => then(http.post<{ key: string }>(`/branches/${branchId}/offline-key`), `offline-key:${branchId}`),
     /** joriy TV / kiosk kodi (hali yo'q bo'lsa server yaratadi) — admin "Navbat ekrani" / "Kiosk" ni kodsiz ochishi uchun */
@@ -421,6 +455,49 @@ export const api = {
   expenses: {
     create: (input: NewExpenseInput) => then(http.post<Expense>('/expenses', input), 'expenses', 'reports'),
     delete: (id: ID) => then(http.delete<void>(`/expenses/${id}`), 'expenses', 'reports'),
+  },
+  /**
+   * HR davomat (faqat admin). Xodimning o'zi (ism, tabel raqami, yuz rasmi) filialdagi «NYFF HR» da yuritiladi. To'lov va
+   * ruxsat saqlanganda xodimga Telegram xabari boradi.
+   */
+  hr: {
+    saveTerms: (staffId: ID, input: HrTermsInput) =>
+      // reja almashsa — rejalardagi xodimlar soni ham
+      then(http.patch<HrStaff>(`/hr-admin/staff/${staffId}`, input), ...HR_CALC_KEYS, 'hr:staff', 'hr:plans'),
+    savePlan: ({ id, ...input }: HrPlanInput) =>
+      then(id ? http.patch<HrPlan>(`/hr-admin/plans/${id}`, input) : http.post<HrPlan>('/hr-admin/plans', input), 'hr:plans', ...HR_CALC_KEYS),
+    /** xodimga biriktirilgan reja o'chmaydi — `in_use` */
+    removePlan: (id: ID) => then(http.delete<void>(`/hr-admin/plans/${id}`), 'hr:plans'),
+    savePenalty: ({ id, ...input }: HrPenaltyInput) =>
+      then(
+        id ? http.patch<HrPenalty>(`/hr-admin/penalties/${id}`, input) : http.post<HrPenalty>('/hr-admin/penalties', input),
+        'hr:penalties',
+        ...HR_CALC_KEYS,
+      ),
+    removePenalty: (id: ID) => then(http.delete<void>(`/hr-admin/penalties/${id}`), 'hr:penalties', ...HR_CALC_KEYS),
+    /** `created` — nechta xodimga yozildi */
+    createLeave: (target: HrLeaveTarget, period: HrLeavePeriod) =>
+      then(http.post<{ created: number }>('/hr-admin/leaves', { ...target, ...period }), 'hr:leaves', ...HR_CALC_KEYS),
+    updateLeave: (id: ID, period: HrLeavePeriod) =>
+      then(http.patch<HrLeave>(`/hr-admin/leaves/${id}`, period), 'hr:leaves', ...HR_CALC_KEYS),
+    removeLeave: (id: ID) => then(http.delete<void>(`/hr-admin/leaves/${id}`), 'hr:leaves', ...HR_CALC_KEYS),
+    createPayment: (staffId: ID, input: HrPaymentInput) =>
+      then(http.post<HrPayment>('/hr-admin/payments', { staffId, ...input }), ...HR_MONEY_KEYS),
+    updatePayment: (id: ID, input: HrPaymentInput) => then(http.patch<HrPayment>(`/hr-admin/payments/${id}`, input), ...HR_MONEY_KEYS),
+    removePayment: (id: ID) => then(http.delete<void>(`/hr-admin/payments/${id}`), ...HR_MONEY_KEYS),
+  },
+  /** Hamma filial uchun bitta HR boti: kirish-chiqish va to'lov xabarlari. Token filial botiniki bo'lsa ham bo'ladi. */
+  hrBot: {
+    /** boshqa bot ulansa — rahbarlar va havolalar tozalanadi */
+    connect: (token: string) => then(http.put<HrBotStatus>('/telegram/hr/token', { token }), 'telegram:hr'),
+    disconnect: () => then(http.delete<void>('/telegram/hr/token'), 'telegram:hr'),
+    saveSettings: (input: { language?: HrBotStatus['language']; eventMode?: HrBotEventMode }) =>
+      then(http.patch<HrBotStatus>('/telegram/hr/settings', input), 'telegram:hr'),
+    /** yangi rahbar havolasi ([branchId]siz — hamma filial uchun): eskisi ishlamay qoladi, ulanganlar qoladi */
+    renewLink: (branchId?: ID) => then(http.post<HrBotStatus>('/telegram/hr/link', { branchId }), 'telegram:hr'),
+    removeManager: (id: number) => then(http.delete<void>(`/telegram/hr/managers/${id}`), 'telegram:hr'),
+    /** sinov xabari — nechta rahbarga ketdi */
+    test: () => http.post<{ sent: number }>('/telegram/hr/test'),
   },
   ai: {
     /** yangi suhbat — sahifa har ochilganda va "Yangi suhbat" da: oldingisi serverda o'chadi, salom qaytadi */

@@ -9,7 +9,7 @@ import ProfileModal from './ProfileModal'
 
 /**
  * Admin panel qobig'i: chap menyuda — hisobot, AI yordamchi, buyurtmalar, smenalar, kirimlar, menyu, filiallar, xodimlar,
- * chiqim va ombor bo'limlari; tepada "AI" — istalgan sahifadan AI chatga tezkor o'tish, "Profil" — o'z ismi, emaili va
+ * HR davomat, chiqim va ombor bo'limlari; tepada "AI" — istalgan sahifadan AI chatga tezkor o'tish, "Profil" — o'z ismi, emaili va
  * paroli.
  */
 export default function AdminLayout() {

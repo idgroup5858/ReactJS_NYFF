@@ -13,6 +13,12 @@ function guarded(roles: Role[], children: RouteObject[], login?: ReactNode): Rou
   return { element: <RequireRole roles={roles} login={login} />, children }
 }
 
+/** HR davomat: xodim sahifasi — har bir tab ichida (orqaga — o'sha tabga). */
+const hrStaffRoute = (): RouteObject => ({
+  path: 'xodim/:staffId',
+  lazy: async () => ({ Component: (await import('@/pages/admin/hr/StaffDetailPage')).default }),
+})
+
 /**
  * Sahifalar (kirishdan boshqalari kerak bo'lganda yuklanadi — har bir bo'lim alohida fayl). Yo'llar `basename` ga
  * nisbatan — serverda xodimlar tizimi `/shorva/` ostida (`vite.config.ts` → `base`; domen ildizida — alohida sahifa),
@@ -85,6 +91,20 @@ export const router = createBrowserRouter([
               children: [{ path: 'xarita', lazy: async () => ({ Component: (await import('@/pages/admin/delivery/DeliveryMapPage')).default }) }],
             },
             { path: 'xodimlar', lazy: async () => ({ Component: (await import('@/pages/admin/StaffPage')).default }) },
+            {
+              // HR davomat: tablar; xodim sahifasi — ochilgan tab ichida (`/admin/hr/oylik/xodim/:staffId`), tab ota sahifa
+              // bo'lib qoladi (qidiruvi va sahifasi saqlanadi). Birinchi tab `index` emas, bo'sh `path` — ichida xodim bor
+              path: 'hr',
+              lazy: async () => ({ Component: (await import('@/pages/admin/hr/HrLayout')).default }),
+              children: [
+                { path: '', lazy: async () => ({ Component: (await import('@/pages/admin/hr/AttendancePage')).default }), children: [hrStaffRoute()] },
+                { path: 'oylik', lazy: async () => ({ Component: (await import('@/pages/admin/hr/PayPage')).default }), children: [hrStaffRoute()] },
+                { path: 'ruxsat', lazy: async () => ({ Component: (await import('@/pages/admin/hr/LeavesPage')).default }), children: [hrStaffRoute()] },
+                { path: 'reja', lazy: async () => ({ Component: (await import('@/pages/admin/hr/PlansPage')).default }) },
+                { path: 'jarima', lazy: async () => ({ Component: (await import('@/pages/admin/hr/PenaltiesPage')).default }) },
+                { path: 'otishlar', lazy: async () => ({ Component: (await import('@/pages/admin/hr/EventsPage')).default }), children: [hrStaffRoute()] },
+              ],
+            },
             { path: 'chiqimlar', lazy: async () => ({ Component: (await import('@/pages/admin/ExpensesPage')).default }) },
           ],
         },

@@ -1,5 +1,6 @@
-import { Copy, RefreshCw } from 'lucide-react'
+import { Copy, Eraser, RefreshCw } from 'lucide-react'
 import { api } from '@/api'
+import { ApiError } from '@/api/http'
 import { useHrKey, useOfflineKey } from '@/api/queries'
 import Modal from '@/components/ui/Modal'
 import { inputClass } from '@/components/ui/styles'
@@ -14,7 +15,8 @@ export type BranchKeyKind = 'offline' | 'hr'
 /**
  * Filial kaliti: "NYFF Offline" (offline kassa) yoki "NYFF HR" (FaceID — terminaldagi «Kirish» / «Chiqish» larni
  * markazga yuboradi) sozlamalariga kiritiladi. Nusxalash va yangilash (eskisi bilan dastur endi ulana olmaydi —
- * yangisini kiritish kerak). Ikkala kalit alohida — birini yangilash boshqasiga tegmaydi.
+ * yangisini kiritish kerak). Ikkala kalit alohida — birini yangilash boshqasiga tegmaydi. HR kalitida — filialning
+ * davomat ma'lumotlarini tozalash ham (boshqa filialning dasturi shu kalit bilan ulanib qolgan bo'lsa).
  */
 export default function BranchKeyModal({ kind, branch, onClose }: { kind: BranchKeyKind; branch: Branch; onClose: () => void }) {
   const t = useT()
@@ -38,6 +40,16 @@ export default function BranchKeyModal({ kind, branch, onClose }: { kind: Branch
       showToast(texts.offlineKeyRenewed)
     } catch (error) {
       showToast(errorMessage(error), 'error')
+    }
+  }
+
+  const reset = async () => {
+    if (!(await confirmDialog(texts.hrResetTitle, texts.hrResetText, texts.hrResetConfirm))) return
+    try {
+      await api.branches.resetHr(branch.id)
+      showToast(texts.hrResetDone)
+    } catch (error) {
+      showToast(error instanceof ApiError && error.code === 'in_use' ? texts.hrResetInUse : errorMessage(error), 'error')
     }
   }
 
@@ -70,6 +82,16 @@ export default function BranchKeyModal({ kind, branch, onClose }: { kind: Branch
             onFocus={(event) => event.target.select()}
             className={`${inputClass} font-mono text-sm`}
           />
+        )}
+        {kind === 'hr' && (
+          <button
+            type="button"
+            onClick={() => void reset()}
+            className="flex items-center gap-2 text-xs font-semibold text-red-700 underline-offset-2 hover:underline"
+          >
+            <Eraser size={14} />
+            {texts.hrReset}
+          </button>
         )}
       </div>
     </Modal>

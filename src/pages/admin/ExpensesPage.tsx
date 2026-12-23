@@ -9,7 +9,8 @@ import { inputClass, selectClass, tdClass, thClass } from '@/components/ui/style
 import PageHeader from '@/components/ui/PageHeader'
 import Pagination from '@/components/ui/Pagination'
 import { usePagination } from '@/components/ui/usePagination'
-import { EXPENSE_KINDS, type DateKey, type Expense, type ExpenseKind, type ID } from '@/domain/types'
+import { monthEnd } from '@/domain/dates'
+import { EXPENSE_KINDS, type Expense, type ExpenseKind, type ID } from '@/domain/types'
 import { errorMessage, useLocalize, useT } from '@/i18n'
 import { formatMoney, formatNumber } from '@/lib/format'
 import { confirmDialog, showToast } from '@/lib/swal'
@@ -19,12 +20,6 @@ import IngredientPicker from '@/pages/warehouse/IngredientPicker'
 /** mahsulotdan boshqa turlar — tanlash ro'yxatining boshida */
 const GENERAL_KINDS = EXPENSE_KINDS.filter((kind) => kind !== 'ingredient')
 const isGeneralKind = (id: string): id is ExpenseKind => (GENERAL_KINDS as string[]).includes(id)
-
-/** Oyning oxirgi kuni: `2026-02` → `2026-02-28`. */
-function monthEnd(month: string): DateKey {
-  const [year, monthNo] = month.split('-').map(Number)
-  return `${month}-${String(new Date(year, monthNo, 0).getDate()).padStart(2, '0')}`
-}
 
 /**
  * Chiqimlar (kommunal: svet, gaz, suv, internet, boshqa — va ombor mahsulotiga to'lov, qoldiqqa ta'sir qilmaydi): chapda
