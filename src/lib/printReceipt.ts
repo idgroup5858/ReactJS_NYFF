@@ -1,6 +1,6 @@
 import receiptLogo from '@/assets/receipt-logo.png?inline'
-import type { Menu, Order, OrderItem } from '@/domain/types'
-import { currentDict } from '@/i18n'
+import type { Lang, Menu, Order, OrderItem } from '@/domain/types'
+import { currentDict, dictOf, localizeText } from '@/i18n'
 import { showToast } from '@/lib/swal'
 import { settingsStore } from '@/store/settingsStore'
 import { formatDateTime, formatMoney, formatOrderNumber } from './format'
@@ -41,13 +41,12 @@ const PRINT_TIMEOUT_MS = 15_000
  * tejaladi; "Manzil" chapda, filial manzili o'ngda (filial nomi chiqmaydi), keyingi qatorda — sana (2026-11-10).
  * `kitchen` — oshxona ko'rinishi: oshxona cheki ham, truck cheki ham shu ko'rinishda (2026-11-12).
  */
-function receiptHtml(order: ReceiptOrder, branchAddress: string, lines: OrderItem[], kitchen: boolean): string {
-  const t = currentDict()
-  const lang = settingsStore.get().lang
+function receiptHtml(order: ReceiptOrder, branchAddress: string, lines: OrderItem[], kitchen: boolean, lang: Lang): string {
+  const t = dictOf(lang)
   // jadval emas, grid: jadvalda uzuq chiziq har katakda alohida chiziladi va ustunlar chegarasida naqshi uziladi
   const items = lines
     .map((item) => {
-      const cells = `<div>${escape(item.name[lang] || item.name.uz)}</div><div class="qty">${item.qty}×</div>`
+      const cells = `<div>${escape(localizeText(item.name, lang))}</div><div class="qty">${item.qty}×</div>`
       return kitchen ? cells : `${cells}<div class="sum">${formatMoney(item.price * item.qty, t)}</div>`
     })
     .join('<div class="sep"></div>')
@@ -189,16 +188,23 @@ async function sendToService(jobs: PrintJob[]): Promise<PrintResults | null> {
  * ko'rinadi); printer tanlanmagan bo'lsa — faqat qo'lda bosilganda (oshxona / truck printeri yo'q kassada har
  * buyurtmada xabar chiqmasin).
  */
-async function print(order: ReceiptOrder, branchAddress: string, targets: PrintTarget[], menu: Menu | null | undefined, manual: boolean): Promise<void> {
+async function print(
+  order: ReceiptOrder,
+  branchAddress: string,
+  targets: PrintTarget[],
+  menu: Menu | null | undefined,
+  manual: boolean,
+  lang: Lang = settingsStore.get().lang,
+): Promise<void> {
   const t = currentDict()
   const ticketName: Record<Station, string> = { kitchen: t.orders.printKitchen, truck: t.orders.printTruck }
   const names = (list: Station[]) => list.map((station) => ticketName[station]).join(', ')
   const jobs: PrintJob[] = []
-  if (targets.includes('receipt')) jobs.push({ to: 'receipt', html: receiptHtml(order, branchAddress, order.items, false) })
+  if (targets.includes('receipt')) jobs.push({ to: 'receipt', html: receiptHtml(order, branchAddress, order.items, false, lang) })
   for (const station of STATIONS) {
     if (!targets.includes(station)) continue
     const lines = stationLines(station, order.items, menu)
-    if (lines.length > 0) jobs.push({ to: station, html: receiptHtml(order, branchAddress, lines, true) })
+    if (lines.length > 0) jobs.push({ to: station, html: receiptHtml(order, branchAddress, lines, true, lang) })
     else if (manual) showToast(station === 'kitchen' ? t.orders.kitchenEmpty : t.orders.truckEmpty, 'info')
   }
   if (jobs.length === 0) return
@@ -229,9 +235,12 @@ export function printOrder(order: ReceiptOrder, branchAddress: string, menu: Men
   void print(order, branchAddress, ['receipt', 'kitchen', 'truck'], menu, false)
 }
 
-/** Faqat mijoz cheki (qayta chiqarish, kiosk, admin). */
-export function printReceipt(order: ReceiptOrder, branchAddress: string): void {
-  void print(order, branchAddress, ['receipt'], null, true)
+/**
+ * Faqat mijoz cheki (qayta chiqarish, kiosk, admin). [lang] — faqat kiosk beradi (mijoz tanlagan til, u ham uz / ru / en:
+ * `receiptLang`); kassada berilmaydi — chek kassaning o'z tilida.
+ */
+export function printReceipt(order: ReceiptOrder, branchAddress: string, lang?: Lang): void {
+  void print(order, branchAddress, ['receipt'], null, true, lang)
 }
 
 /** Faqat oshxona cheki — qayta chiqarish (qog'oz tiqildi, chek yo'qoldi). */

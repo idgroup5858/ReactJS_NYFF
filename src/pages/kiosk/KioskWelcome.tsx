@@ -3,9 +3,11 @@ import { useState } from 'react'
 import { useKioskImages } from '@/api/queries'
 import Brand from '@/components/layout/Brand'
 import FoodImage from '@/components/ui/FoodImage'
-import { LANGS, type Branch, type Lang } from '@/domain/types'
-import { LANG_LABELS, useT } from '@/i18n'
-import { setLang, useSettings } from '@/store/settingsStore'
+import type { Branch } from '@/domain/types'
+import { useT } from '@/i18n'
+import Flag from './i18n/Flag'
+import { useKioskLang } from './i18n/kioskLang'
+import { KIOSK_LANGS } from './i18n/langs'
 import KioskAppSheet from './KioskAppSheet'
 import type { KioskOrderType } from './KioskCart'
 
@@ -36,7 +38,7 @@ export default function KioskWelcome({
   onBrandHold: () => void
 }) {
   const t = useT()
-  const { lang } = useSettings()
+  const { lang, setLang } = useKioskLang()
   const kioskImages = useKioskImages()
   // yuklanguncha — bo'sh oq doiralar (ikonka miltillamasin)
   const heroImages = kioskImages.data ?? (kioskImages.error ? DEFAULT_HERO_IMAGES : null)
@@ -56,7 +58,9 @@ export default function KioskWelcome({
     >
       <div className="pointer-events-none absolute -top-40 -right-40 h-[38rem] w-[38rem] rounded-full bg-taxi/40 blur-3xl" />
       <header className="relative flex items-center justify-between gap-4 px-6 py-5 sm:px-10">
-        <Brand tone="light" size="lg" onHold={onBrandHold} />
+        <span className="kiosk-latin">
+          <Brand tone="light" size="lg" onHold={onBrandHold} />
+        </span>
         {/* "Olib ketaman" tugmasi uslubida: sariq blok, qora doirada sariq ikonka, qalin nom + manzil (bosilmaydi — strelkasiz) */}
         {/* filial yuklanguncha — xuddi shu balandlikdagi bo'sh joy (sarlavha sakramasin) */}
         {!branch && <span aria-hidden="true" className="h-15" />}
@@ -80,25 +84,26 @@ export default function KioskWelcome({
         Yotiq monitorda — avvalgidek ikki ustun.
       */}
       <main className="relative grid flex-1 items-center gap-10 px-6 pb-10 sm:px-10 lg:landscape:grid-cols-[1.1fr_1fr] md:portrait:content-center md:portrait:justify-items-center md:portrait:text-center">
-        <div className="space-y-8 md:portrait:contents">
+        <div className="space-y-8 md:portrait:contents [@media(orientation:landscape)_and_(max-height:820px)]:space-y-4">
           <h1 className="text-5xl leading-[1.05] font-black tracking-tight text-neutral-950 sm:text-7xl lg:text-6xl xl:text-7xl md:portrait:text-7xl">
             {t.kiosk.welcomeTitle}
             <br />
             <span className="text-neutral-400">{t.kiosk.welcomeAccent}</span>
           </h1>
-          <p className="max-w-lg text-lg text-neutral-600 md:portrait:text-xl">{t.kiosk.welcomeText}</p>
+          <p className="kiosk-lead max-w-lg text-lg text-neutral-600 md:portrait:text-xl">{t.kiosk.welcomeText}</p>
 
           <div className="flex flex-wrap gap-2 md:portrait:order-2 md:portrait:justify-center" role="radiogroup" aria-label={t.common.language}>
-            {LANGS.map((value: Lang) => (
+            {KIOSK_LANGS.map(({ value, label, flag }) => (
               <button
                 key={value}
                 type="button"
                 role="radio"
                 aria-checked={value === lang}
                 onClick={() => setLang(value)}
-                className={`h-12 cursor-pointer rounded border-2 px-5 text-base font-bold transition-colors ${value === lang ? 'border-select bg-taxi text-coal' : 'border-transparent bg-white text-neutral-600 shadow-card hover:border-neutral-200'}`}
+                className={`flex h-12 cursor-pointer items-center gap-2.5 rounded border-2 px-4 text-base font-bold whitespace-nowrap transition-colors ${value === lang ? 'border-select bg-taxi text-coal' : 'border-transparent bg-white text-neutral-600 shadow-card hover:border-neutral-200'}`}
               >
-                {LANG_LABELS[value]}
+                <Flag src={flag} />
+                <span>{label}</span>
               </button>
             ))}
           </div>
@@ -128,7 +133,7 @@ export default function KioskWelcome({
           </div>
         </div>
 
-        <div className="relative mx-auto hidden aspect-square w-full max-w-xl lg:block md:portrait:order-1 md:portrait:block md:portrait:max-w-2xl">
+        <div className="relative mx-auto hidden aspect-square w-full max-w-xl lg:block md:portrait:order-1 md:portrait:block md:portrait:max-w-2xl [@media(orientation:portrait)_and_(max-height:1500px)]:max-w-lg!">
           <div className="absolute inset-[8%] rounded-full bg-taxi" />
           {/* dumaloq bezak rasmlar — foni shaffof PNG, oq doirada: uchalasi ham doirani to'ldiradi (2026-12-03: kichiklari ham) */}
           {[

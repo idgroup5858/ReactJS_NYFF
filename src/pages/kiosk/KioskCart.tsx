@@ -60,7 +60,7 @@ export default function KioskCart({ lines, total, orderType, onOrderType, onQty,
               <li key={line.key} className="surface flex items-center gap-4 rounded-card border border-line p-3 shadow-card">
                 <FoodImage src={line.product.image} alt="" className="h-24 w-24 shrink-0 rounded-media" />
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="text-lg leading-snug font-bold text-neutral-950">{localize(line.product.name)}</p>
+                  <p className="kiosk-name text-lg leading-snug font-bold text-neutral-950">{localize(line.product.name)}</p>
                   <p className="text-lg font-black tabular-nums">{formatMoney(line.price * line.qty, t)}</p>
                 </div>
                 <div className="flex flex-col items-end gap-3">

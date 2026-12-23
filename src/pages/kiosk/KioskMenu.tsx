@@ -33,7 +33,7 @@ export default function KioskMenu({ menu, cartCounts, cartQty, cartTotal, onOpen
   const search = query.trim().toLowerCase()
 
   const products = (menu?.products ?? []).filter((p) =>
-    search ? Object.values(p.name).some((name) => name.toLowerCase().includes(search)) : p.categoryId === categoryId,
+    search ? [...Object.values(p.name), localize(p.name)].some((name) => name.toLowerCase().includes(search)) : p.categoryId === categoryId,
   )
 
   const pick = (id: ID) => {

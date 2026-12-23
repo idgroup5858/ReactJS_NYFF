@@ -30,7 +30,7 @@ export default function ScreenStaffDialog({ verify, changeBranchPath, unlocked, 
     try {
       await verify(code)
     } catch (error) {
-      return pinFailure(error)
+      return pinFailure(error, t)
     }
     exitFullscreen()
     onUnlock()

@@ -1,9 +1,9 @@
 import { RotateCcw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import Brand from '@/components/layout/Brand'
-import LanguageSwitcher from '@/components/layout/LanguageSwitcher'
 import ThemeMenu from '@/components/layout/ThemeMenu'
 import { useT } from '@/i18n'
+import KioskLangMenu from './i18n/KioskLangMenu'
 
 /**
  * Kiosk tepa paneli: brend (10 soniya bosib turilsa — xodim oynasi), o'rtada qo'shimcha element (buyurtma turi), til,
@@ -13,14 +13,14 @@ export default function KioskTopBar({ center, onStartOver, onBrandHold }: { cent
   const t = useT()
   return (
     <header className="flex shrink-0 items-center gap-2 bg-white px-3 py-3 text-neutral-950 shadow-card sm:gap-4 sm:px-6">
-      <span className="hidden sm:block">
+      <span className="kiosk-latin hidden sm:block">
         <Brand tone="light" size="lg" onHold={onBrandHold} />
       </span>
-      <span className="sm:hidden">
+      <span className="kiosk-latin sm:hidden">
         <Brand tone="light" onHold={onBrandHold} />
       </span>
       <div className="flex min-w-0 flex-1 justify-center">{center}</div>
-      <LanguageSwitcher tone="light" />
+      <KioskLangMenu />
       <ThemeMenu tone="light" />
       <button
         type="button"

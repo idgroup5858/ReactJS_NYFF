@@ -5,6 +5,7 @@ import QtyStepper from '@/components/ui/QtyStepper'
 import type { MenuProduct } from '@/domain/types'
 import { useLocalize, useT } from '@/i18n'
 import { formatMoney } from '@/lib/format'
+import { listSeparator, useKioskLang } from './i18n/kioskLang'
 
 type Props = {
   product: MenuProduct
@@ -25,9 +26,10 @@ type Props = {
 export default function ProductSheet({ product, price, onAdd, onClose }: Props) {
   const t = useT()
   const localize = useLocalize()
+  const { lang } = useKioskLang()
   const [qty, setQty] = useState(1)
   const name = localize(product.name)
-  const composition = product.composition.map(localize).join(', ')
+  const composition = product.composition.map(localize).join(listSeparator(lang))
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -60,7 +62,7 @@ export default function ProductSheet({ product, price, onAdd, onClose }: Props) 
         <div className="flex min-h-0 flex-col gap-5 overflow-y-auto p-6">
           <div className="space-y-2">
             <h2 className="pr-10 text-3xl leading-tight font-black text-neutral-950">{name}</h2>
-            <p className="text-3xl font-black text-select tabular-nums">{formatMoney(price, t)}</p>
+            <p className="kiosk-price text-3xl font-black text-select tabular-nums">{formatMoney(price, t)}</p>
           </div>
           {composition && (
             <div className="min-h-0 flex-1 overflow-y-auto">

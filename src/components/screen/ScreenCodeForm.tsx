@@ -52,7 +52,7 @@ export default function ScreenCodeForm({ tone, title, hint, notice, verify, onCo
       await verify(code)
       onConnected(code)
     } catch (failure) {
-      setError(errorMessage(failure))
+      setError(errorMessage(failure, t))
       setCode('')
       setBusy(false)
     }

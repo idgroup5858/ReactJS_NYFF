@@ -1,0 +1,36 @@
+/*
+ * Faqat kiosk ochiq turganda (`<html data-kiosk-lang>` — KioskLangProvider): xitoy, koreys va arab yozuvi shriftlari
+ * mavzu shriftidan keyin. Lotin / kirill avvalgi shriftda qoladi; hind yozuvi — Poppins'ning o'zida bor.
+ */
+:root[data-theme][data-kiosk-lang] {
+  --font-sans: "Inter Variable", "Poppins", "Noto Sans SC Variable", "Noto Sans KR Variable", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-theme="gomeal"][data-kiosk-lang] {
+  --font-sans: "Poppins", "Montserrat Variable", "Noto Sans SC Variable", "Noto Sans KR Variable", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* hind va urdu: harflar bir-biriga ulanadi — oraliq qo'yilmaydi; ustki / ostki belgilar qo'shni qatorga tegmasin */
+:root:is([data-kiosk-lang="hi"], [data-kiosk-lang="ur"]) :is(h1, h2, p, span, button):not(.kiosk-latin *) {
+  letter-spacing: 0;
+}
+:root:is([data-kiosk-lang="hi"], [data-kiosk-lang="ur"]) :is(h1, h2) {
+  line-height: 1.25;
+}
+
+/* urdu: ekran joylashuvi o'zgarmaydi, matn — o'ngdan chapga (har qator birinchi harfiga qarab: "Pepsi 0.5 L" — chapdan) */
+:root[data-kiosk-lang="ur"] :is(h1, h2, p, span, button, input, .swal2-title) {
+  unicode-bidi: plaintext;
+}
+/* narx lotin raqamida (chapdan): taom oynasida narx ham nom va tarkib bilan o'ngda, savatda nom ham narx bilan chapda */
+:root[data-kiosk-lang="ur"] .kiosk-price {
+  text-align: right;
+}
+:root[data-kiosk-lang="ur"] .kiosk-name {
+  text-align: left;
+}
+/* yotiq ekranda bosh sahifa matni sarlavha bilan bir chetda */
+@media (orientation: landscape) {
+  :root[data-kiosk-lang="ur"] .kiosk-lead {
+    margin-left: auto;
+  }
+}

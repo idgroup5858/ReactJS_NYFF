@@ -18,6 +18,9 @@ import { showToast } from '@/lib/swal'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
 import { useIdle } from '@/lib/useIdle'
 import { forgetScreenCode, readScreenCode, rememberScreenCode } from '@/store/screenCodes'
+import { useKioskLang } from './i18n/kioskLang'
+import KioskLangProvider, { StaffLocale } from './i18n/KioskLangProvider'
+import { DEFAULT_KIOSK_LANG, receiptLang } from './i18n/langs'
 import KioskCart, { type KioskLine, type KioskOrderType } from './KioskCart'
 import KioskDone from './KioskDone'
 import KioskAdsBanner from './KioskAdsBanner'
@@ -33,6 +36,8 @@ type Step = 'welcome' | 'menu' | 'cart' | 'pay' | 'done'
 const IDLE_AFTER_MS = 90_000
 /** Savolga javob bo'lmasa — shuncha soniyadan keyin bosh ekranga. */
 const IDLE_COUNTDOWN = 20
+/** Bosh ekranda til tanlab, buyurtma bermay ketsa — shuncha vaqtdan keyin til o'zbekchaga qaytadi. */
+const LANG_RESET_MS = 60_000
 
 function IdleModal({ onStay, onReset }: { onStay: () => void; onReset: () => void }) {
   const t = useT()
@@ -76,13 +81,14 @@ const CHOOSE_BRANCH_PATH = '/?mode=kiosk'
 function KioskCodeScreen({
   branchId,
   branch,
-  notice,
+  codeChanged,
   onConnected,
   onBrandHold,
 }: {
   branchId: string
   branch: Branch | undefined
-  notice: string | null
+  /** admin kodni yangilagan — nega yana so'ralayotgani yoziladi */
+  codeChanged: boolean
   onConnected: (code: string) => void
   onBrandHold: () => void
 }) {
@@ -91,7 +97,9 @@ function KioskCodeScreen({
     <div className="relative flex min-h-screen flex-col overflow-hidden">
       <div className="pointer-events-none absolute -top-40 -right-40 h-[38rem] w-[38rem] rounded-full bg-taxi/40 blur-3xl" />
       <header className="relative flex items-center justify-between gap-4 px-6 py-5 sm:px-10">
-        <Brand tone="light" size="lg" onHold={onBrandHold} />
+        <span className="kiosk-latin">
+          <Brand tone="light" size="lg" onHold={onBrandHold} />
+        </span>
         {branch && (
           <span className="flex items-center gap-2 text-sm font-semibold text-neutral-600">
             <MapPin size={16} className="text-select" />
@@ -104,7 +112,7 @@ function KioskCodeScreen({
           tone="light"
           title={t.kiosk.codeTitle}
           hint={t.kiosk.codeHint}
-          notice={notice}
+          notice={codeChanged ? t.kiosk.codeChanged : null}
           verify={(code) => api.kiosk.check(branchId, code)}
           onConnected={onConnected}
         />
@@ -125,6 +133,7 @@ function KioskCodeScreen({
 function KioskBranch({ branchId }: { branchId: string }) {
   const t = useT()
   const localize = useLocalize()
+  const { lang, setLang } = useKioskLang()
   const menu = useMenu(branchId).data
   const branches = useBranches()
   const reloadBranches = branches.reload
@@ -132,26 +141,22 @@ function KioskBranch({ branchId }: { branchId: string }) {
   useDocumentTitle(t.modes.kiosk.title)
 
   const [code, setCode] = useState(() => readScreenCode('kiosk', branchId))
-  const [notice, setNotice] = useState<string | null>(null)
+  const [codeChanged, setCodeChanged] = useState(false)
 
-  /** Saqlangan kod endi ishlamaydi — kod ekraniga ([message] — sababi). */
-  const forget = useCallback(
-    (message: string) => {
-      forgetScreenCode('kiosk', branchId)
-      setCode(null)
-      setNotice(message)
-    },
-    [branchId],
-  )
+  /** Saqlangan kod endi ishlamaydi (admin yangilagan) — kod ekraniga. */
+  const forget = useCallback(() => {
+    forgetScreenCode('kiosk', branchId)
+    setCode(null)
+    setCodeChanged(true)
+  }, [branchId])
 
   /** Kod hali to'g'rimi — admin yangilagan bo'lsa — kod ekrani. Tarmoq xatosi — indamaydi. */
-  const changedText = t.kiosk.codeChanged
   const checkCode = useCallback(() => {
     if (!code) return
     api.kiosk.check(branchId, code).catch((error: unknown) => {
-      if (error instanceof ApiError && error.code === 'wrong_kiosk_code') forget(changedText)
+      if (error instanceof ApiError && error.code === 'wrong_kiosk_code') forget()
     })
-  }, [branchId, code, forget, changedText])
+  }, [branchId, code, forget])
 
   // ochilganda (kod oldin saqlangan bo'lsa)
   useEffect(checkCode, [checkCode])
@@ -176,9 +181,12 @@ function KioskBranch({ branchId }: { branchId: string }) {
     setDetail(null)
     setOrder(null)
     setIdle(false)
-  }, [reloadBranches, checkCode])
+    // keyingi mijoz oldingisining tilida (masalan, xitoycha) qolib ketmasin
+    setLang(DEFAULT_KIOSK_LANG)
+  }, [reloadBranches, checkCode, setLang])
 
   useIdle(IDLE_AFTER_MS, () => setIdle(true), step === 'menu' || step === 'cart' || step === 'pay')
+  useIdle(LANG_RESET_MS, () => setLang(DEFAULT_KIOSK_LANG), step === 'welcome' && lang !== DEFAULT_KIOSK_LANG)
 
   // olib ketishda "faqat zalda" taomlar (choynakdagi choy) ko'rinmaydi; ular qolgan kategoriya ham
   const typeMenu: Menu | undefined = useMemo(() => {
@@ -208,22 +216,22 @@ function KioskBranch({ branchId }: { branchId: string }) {
   if (branches.data && !branch) return <Navigate to={CHOOSE_BRANCH_PATH} replace />
   if (!code) {
     return (
-      <>
+      <StaffLocale>
         <KioskCodeScreen
           branchId={branchId}
           branch={branch}
-          notice={notice}
+          codeChanged={codeChanged}
           onBrandHold={staff.onBrandHold}
           onConnected={(value) => {
             // "Ulash" bosilgani — brauzer ruxsati: kiosk darhol to'liq ekranda
             enterFullscreen()
             rememberScreenCode('kiosk', branchId, value)
-            setNotice(null)
+            setCodeChanged(false)
             setCode(value)
           }}
         />
         {staff.dialog}
-      </>
+      </StaffLocale>
     )
   }
 
@@ -250,15 +258,15 @@ function KioskBranch({ branchId }: { branchId: string }) {
         },
         code,
       )
-      if (created.payment) printReceipt({ ...created, source: 'kiosk' }, branch?.address ?? '')
+      if (created.payment) printReceipt({ ...created, source: 'kiosk' }, branch?.address ?? '', receiptLang(lang))
       setOrder(created)
       setLines([])
       setStep('done')
       return true
     } catch (error) {
       // admin kodni shu orada yangilagan — xodim yangi kodni kiritadi, mijoz savati bilan to'lovga qaytadi
-      if (error instanceof ApiError && error.code === 'wrong_kiosk_code') forget(t.kiosk.codeChanged)
-      else showToast(errorMessage(error), 'error')
+      if (error instanceof ApiError && error.code === 'wrong_kiosk_code') forget()
+      else showToast(errorMessage(error, t), 'error')
       return false
     }
   }
@@ -276,7 +284,7 @@ function KioskBranch({ branchId }: { branchId: string }) {
             setStep('menu')
           }}
         />
-        {staff.dialog}
+        <StaffLocale>{staff.dialog}</StaffLocale>
       </>
     )
   }
@@ -330,7 +338,7 @@ function KioskBranch({ branchId }: { branchId: string }) {
         />
       )}
       {idle && <IdleModal onStay={() => setIdle(false)} onReset={reset} />}
-      {staff.dialog}
+      <StaffLocale>{staff.dialog}</StaffLocale>
     </div>
   )
 }
@@ -339,6 +347,10 @@ function KioskBranch({ branchId }: { branchId: string }) {
 export default function KioskPage() {
   const { branchId = null } = useParams()
   if (!branchId) return <Navigate to={CHOOSE_BRANCH_PATH} replace />
-  // filial almashsa — kod va savat holati boshidan
-  return <KioskBranch key={branchId} branchId={branchId} />
+  // filial almashsa — til, kod va savat holati boshidan
+  return (
+    <KioskLangProvider key={branchId}>
+      <KioskBranch branchId={branchId} />
+    </KioskLangProvider>
+  )
 }
