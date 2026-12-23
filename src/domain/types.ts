@@ -1116,8 +1116,9 @@ export interface HrEventRow {
   label: string | null
 }
 
-/** HR boti xabarlari: har o'tish yoki kunning faqat birinchi kelishi. */
-export type HrBotEventMode = 'all' | 'first'
+/** HR boti xabarlari: hammasi / faqat Kirish va Chiqish / kunning birinchi Kirishi va birinchi Chiqishi. */
+export const HR_BOT_EVENT_MODES = ['all', 'check', 'daily'] as const
+export type HrBotEventMode = (typeof HR_BOT_EVENT_MODES)[number]
 
 export interface HrBotManager {
   id: number

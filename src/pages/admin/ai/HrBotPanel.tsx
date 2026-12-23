@@ -8,7 +8,7 @@ import Field from '@/components/ui/Field'
 import Modal from '@/components/ui/Modal'
 import SegmentedControl from '@/components/ui/SegmentedControl'
 import { tdClass, thClass } from '@/components/ui/styles'
-import type { HrBotBranch, HrBotEventMode, HrBotStatus } from '@/domain/types'
+import { HR_BOT_EVENT_MODES, type HrBotBranch, type HrBotEventMode, type HrBotStatus } from '@/domain/types'
 import { errorMessage, useT } from '@/i18n'
 import type { Dict } from '@/i18n/uz'
 import { agoText, isFresh } from '@/lib/ago'
@@ -58,10 +58,7 @@ function Settings({ status }: { status: HrBotStatus }) {
             label={texts.eventMode}
             value={status.eventMode}
             onChange={(eventMode) => void save({ eventMode })}
-            options={[
-              { value: 'all', label: texts.eventModes.all },
-              { value: 'first', label: texts.eventModes.first },
-            ]}
+            options={HR_BOT_EVENT_MODES.map((value) => ({ value, label: texts.eventModes[value] }))}
           />
         </Field>
         <Field label={texts.language}>
