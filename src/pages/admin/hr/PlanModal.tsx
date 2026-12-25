@@ -8,9 +8,11 @@ import { inputClass, labelClass, selectClass } from '@/components/ui/styles'
 import Toggle from '@/components/ui/Toggle'
 import { HR_PAY_TYPES, HR_SHIFTS, type HrPayType, type HrPlan, type HrShift, type ID } from '@/domain/types'
 import { errorMessage, useT } from '@/i18n'
-import { formatClock } from '@/lib/format'
+import type { Dict } from '@/i18n/uz'
+import { formatClock, formatDuration, formatMoney } from '@/lib/format'
 import { showToast } from '@/lib/swal'
 import BranchScopeSelect from './BranchScopeSelect'
+import { isFreePlan, planSeconds } from './hrPlan'
 
 type PairProps = {
   title: string
@@ -50,20 +52,32 @@ function Row({ children }: { children: ReactNode }) {
 
 const clock = (time: string | null | undefined) => (time ? formatClock(time) : '')
 
+/** Soatbay izohidagi misol: kunlik deb o'ylab yozilishi mumkin bo'lgan summa. */
+const EXAMPLE_RATE = 150_000
+
+/** Summa nimaga berilishi; soatbayda ogohlantirish — kunlik summa bir soatga yozib qo'yilmasin. */
+function payTypeHint(payType: HrPayType, seconds: number, t: Dict): ReactNode {
+  if (payType === 'monthly' || seconds === 0) return undefined
+  const hours = formatDuration(seconds, t)
+  if (payType === 'daily') return t.hr.plans.dailyHint(hours)
+  return <span className="font-semibold text-amber-700">{t.hr.plans.hourlyHint(formatMoney(EXAMPLE_RATE, t), hours, formatMoney((EXAMPLE_RATE * seconds) / 3600, t))}</span>
+}
+
 /**
  * Ish rejasi: qaysi filial uchun, ish haqi turi, ish / tushlik / qo'shimcha ish vaqti (jarimasi bilan) va hafta kunlari.
- * Bitta filialga o'tkazilganda boshqa filialda shu rejadagi xodim bo'lsa — server `in_use`.
+ * Yangisi — "12 soatlik" erkin reja: hamma kun, kelish vaqti tekshirilmaydi. Bitta filialga o'tkazilganda boshqa
+ * filialda shu rejadagi xodim bo'lsa — server `in_use`.
  */
 export default function PlanModal({ plan, branchId, onClose }: { plan: HrPlan | null; branchId: ID | null; onClose: () => void }) {
   const t = useT()
   const [name, setName] = useState(plan?.name ?? '')
   const [scope, setScope] = useState<ID | null>(plan ? plan.branchId : branchId)
-  const [shift, setShift] = useState<HrShift>(plan?.shift ?? 'day')
-  const [payType, setPayType] = useState<HrPayType>(plan?.payType ?? 'monthly')
-  const [work, setWork] = useState({ from: clock(plan ? plan.checkIn : '09:00'), to: clock(plan ? plan.checkOut : '18:00'), penalty: plan?.checkPenalty ?? true })
+  const [shift, setShift] = useState<HrShift>(plan?.shift ?? 'full')
+  const [payType, setPayType] = useState<HrPayType>(plan?.payType ?? 'daily')
+  const [work, setWork] = useState({ from: clock(plan ? plan.checkIn : '09:00'), to: clock(plan ? plan.checkOut : '21:00'), penalty: plan?.checkPenalty ?? false })
   const [lunch, setLunch] = useState({ from: clock(plan?.breakStart), to: clock(plan?.breakEnd), penalty: plan?.breakPenalty ?? false })
   const [extra, setExtra] = useState({ from: clock(plan?.overtimeIn), to: clock(plan?.overtimeOut), penalty: plan?.overtimePenalty ?? false })
-  const [workDays, setWorkDays] = useState<number[]>(plan?.workDays ?? [1, 2, 3, 4, 5])
+  const [workDays, setWorkDays] = useState<number[]>(plan?.workDays ?? [1, 2, 3, 4, 5, 6, 7])
   const [saving, setSaving] = useState(false)
 
   const problem = (): string | null => {
@@ -112,6 +126,7 @@ export default function PlanModal({ plan, branchId, onClose }: { plan: HrPlan | 
   return (
     <Modal title={plan ? t.hr.plans.editTitle : t.hr.plans.addTitle} onClose={onClose} size="wide" footer={<FormFooter formId="hr-plan" saving={saving} />}>
       <form id="hr-plan" onSubmit={(event) => void save(event)} className="space-y-3">
+        {plan && <p className="rounded bg-amber-50 px-3 py-2 text-xs text-amber-900">{t.hr.plans.editNote}</p>}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t.hr.plans.name} htmlFor="pl-name">
             <input id="pl-name" value={name} maxLength={100} autoFocus={!plan} placeholder={t.hr.plans.namePlaceholder} onChange={(event) => setName(event.target.value)} className={inputClass} />
@@ -119,7 +134,7 @@ export default function PlanModal({ plan, branchId, onClose }: { plan: HrPlan | 
           <Field label={t.hr.plans.scope} htmlFor="pl-scope">
             <BranchScopeSelect id="pl-scope" value={scope} onChange={setScope} />
           </Field>
-          <Field label={t.hr.plans.payType} htmlFor="pl-pay">
+          <Field label={t.hr.plans.payType} htmlFor="pl-pay" hint={payTypeHint(payType, planSeconds({ checkIn: work.from, checkOut: work.to }), t)}>
             <select id="pl-pay" value={payType} onChange={(event) => setPayType(event.target.value as HrPayType)} className={selectClass}>
               {HR_PAY_TYPES.map((value) => (
                 <option key={value} value={value}>
@@ -128,7 +143,7 @@ export default function PlanModal({ plan, branchId, onClose }: { plan: HrPlan | 
               ))}
             </select>
           </Field>
-          <Field label={t.hr.plans.shift} htmlFor="pl-shift">
+          <Field label={t.hr.plans.shift} htmlFor="pl-shift" hint={shift === 'day' ? t.hr.plans.dayShiftHint : undefined}>
             <select id="pl-shift" value={shift} onChange={(event) => setShift(event.target.value as HrShift)} className={selectClass}>
               {HR_SHIFTS.map((value) => (
                 <option key={value} value={value}>
@@ -175,6 +190,7 @@ export default function PlanModal({ plan, branchId, onClose }: { plan: HrPlan | 
               )
             })}
           </div>
+          {isFreePlan({ checkPenalty: work.penalty, workDays }) && <p className="mt-1.5 text-xs text-neutral-500">{t.hr.plans.freeHint}</p>}
         </div>
       </form>
     </Modal>

@@ -11,6 +11,7 @@ import type {
   ExpenseKind,
   HrBotEventMode,
   HrBotStatus,
+  HrEventRow,
   HrLeave,
   HrPayment,
   HrPenalty,
@@ -212,7 +213,16 @@ export interface NewExpenseInput {
 }
 
 /** Xodimning haq shartlari — faqat yuborilgan maydon o'zgaradi. */
-export type HrTermsInput = Partial<Pick<HrStaff, 'salary' | 'overtimeRate' | 'overtimeType' | 'planId' | 'penaltyEnabled'>>
+export type HrTermsInput = Partial<Pick<HrStaff, 'salary' | 'overtimeRate' | 'overtimeType' | 'planId' | 'penaltyEnabled'>> & {
+  /**
+   * qaysi kundan (kelgusi kun — `invalid_period`): oldingi kunlar avvalgi shartda qoladi, keyingilarida faqat yuborilgan
+   * maydon almashadi; `null` — hamma kunlarga; berilmasa — faqat hozirgi shart tuzatiladi
+   */
+  from?: DateKey | null
+}
+
+/** Qo'lda yoziladigan o'tish: `time` — "HH:MM"; kelgusi vaqt — `invalid_period`. */
+export type HrEventInput = Pick<HrEventRow, 'date' | 'time' | 'status'>
 
 export type HrPlanInput = Omit<HrPlan, 'id' | 'staffCount'> & { id?: ID }
 
@@ -464,6 +474,19 @@ export const api = {
     saveTerms: (staffId: ID, input: HrTermsInput) =>
       // reja almashsa — rejalardagi xodimlar soni ham
       then(http.patch<HrStaff>(`/hr-admin/staff/${staffId}`, input), ...HR_CALC_KEYS, 'hr:staff', 'hr:plans'),
+    /** «Kirish» / «Chiqish» bosilmay qolgan — vaqtini qo'lda yozish */
+    createEvent: (staffId: ID, input: HrEventInput) =>
+      then(http.post<HrEventRow>(`/hr-admin/staff/${staffId}/events`, input), ...HR_CALC_KEYS, 'hr:events'),
+    /** adashib bosilgan o'tishni hisobdan chiqarish (`true`) yoki qaytarish */
+    ignoreEvent: (staffId: ID, occurredAt: string, ignored: boolean) =>
+      then(
+        http.patch<HrEventRow>(`/hr-admin/staff/${staffId}/events/${encodeURIComponent(occurredAt)}`, { ignored }),
+        ...HR_CALC_KEYS,
+        'hr:events',
+      ),
+    /** faqat qo'lda yozilgani o'chadi (terminalniki — `forbidden`) */
+    removeEvent: (staffId: ID, occurredAt: string) =>
+      then(http.delete<void>(`/hr-admin/staff/${staffId}/events/${encodeURIComponent(occurredAt)}`), ...HR_CALC_KEYS, 'hr:events'),
     savePlan: ({ id, ...input }: HrPlanInput) =>
       then(id ? http.patch<HrPlan>(`/hr-admin/plans/${id}`, input) : http.post<HrPlan>('/hr-admin/plans', input), 'hr:plans', ...HR_CALC_KEYS),
     /** xodimga biriktirilgan reja o'chmaydi — `in_use` */

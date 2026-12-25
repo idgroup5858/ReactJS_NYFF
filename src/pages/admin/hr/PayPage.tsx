@@ -1,17 +1,18 @@
-import { HandCoins, Pencil } from 'lucide-react'
+import { HandCoins, Pencil, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate, useOutlet } from 'react-router'
+import { Link, useNavigate, useOutlet } from 'react-router'
 import { useHrMonth } from '@/api/queries'
 import { Card } from '@/components/ui/Card'
 import Pagination from '@/components/ui/Pagination'
 import { thClass } from '@/components/ui/styles'
 import Toggle from '@/components/ui/Toggle'
 import { usePagination } from '@/components/ui/usePagination'
+import { monthOf } from '@/domain/dates'
 import type { HrMonthRow, HrStaff } from '@/domain/types'
 import { useT } from '@/i18n'
 import { formatMoney, formatNumber } from '@/lib/format'
 import { useHr } from './hrContext'
-import { matchesStaff } from './hrText'
+import { dayMonth, matchesStaff } from './hrText'
 import { CameDays } from './MonthGrid'
 import MonthPicker from './MonthPicker'
 import PaymentModal from './PaymentModal'
@@ -19,6 +20,7 @@ import StaffListPlaceholder from './StaffListPlaceholder'
 import StaffName from './StaffName'
 import StaffSearch from './StaffSearch'
 import TermsModal from './TermsModal'
+import { useFreeRow } from './useFreeRow'
 import { useHeld } from './useHeld'
 
 const ROWS = 15
@@ -28,19 +30,21 @@ const isUnset = (row: HrMonthRow) => isActive(row) && row.staff.salary === 0
 const sum = (rows: HrMonthRow[], value: (row: HrMonthRow) => number) => rows.reduce((total, row) => total + value(row), 0)
 
 /**
- * Oylik: shu oy kim qancha ishladi, qancha hisoblandi, berildi va yana qancha berish kerak. Oyligi belgilanmaganlar
- * ajralib turadi (bosilsa — belgilash oynasi). Tepadagi jami — tanlangan filial bo'yicha (qidiruvga bog'liq emas).
+ * Oylik: shu oy kim qancha ishladi, qancha hisoblandi, berildi va yana qancha berish kerak. Stavkasi belgilanmaganlar
+ * ajralib turadi (bosilsa — belgilash oynasi), «Kirish» / «Chiqish» bosilmagan kuni borlarda — qizil belgi (bosilsa —
+ * xodim sahifasi). Tepadagi jami — tanlangan filial bo'yicha (qidiruvga bog'liq emas).
  */
 export default function PayPage() {
   const t = useT()
   const hr = useHr()
   const outlet = useOutlet(hr)
   const navigate = useNavigate()
-  const { month, branchId } = hr
+  const { month, branchId, today } = hr
   const [search, setSearch] = useState('')
   const [unsetOnly, setUnsetOnly] = useState(false)
   const [terms, setTerms] = useState<HrStaff | null>(null)
   const [paying, setPaying] = useState<HrStaff | null>(null)
+  const isFree = useFreeRow()
   const query = useHrMonth({ month, branchId })
   const { data, stale } = useHeld(query)
   const all = data?.items ?? []
@@ -53,11 +57,15 @@ export default function PayPage() {
   // xodim sahifasi ochiq — jadval o'rnida u
   if (outlet) return outlet
 
+  // kunlik va soatlik haqni oylikka qo'shib bo'lmaydi — ular bor bo'lsa belgilangani o'rniga hisoblangani
   const mixed = all.some((row) => isActive(row) && row.staff.salary > 0 && (row.payType === 'daily' || row.payType === 'hourly'))
+  const live = month === monthOf(today) && all.some((row) => row.payType !== null)
   const tiles = [
-    { label: t.hr.pay.budget, value: sum(all.filter(isActive), (row) => row.staff.salary), hint: mixed ? t.hr.pay.budgetMixed : t.hr.pay.budgetHint },
+    mixed
+      ? { label: t.hr.pay.earned, value: sum(all, (row) => row.salary.total), hint: t.hr.pay.earnedHint }
+      : { label: t.hr.pay.budget, value: sum(all.filter(isActive), (row) => row.staff.salary), hint: t.hr.pay.budgetHint },
     { label: t.hr.pay.given, value: sum(all, (row) => row.paid), hint: t.hr.pay.givenHint, tone: 'text-emerald-700' },
-    { label: t.hr.pay.toPay, value: sum(all, (row) => Math.max(0, row.toPay)), tone: 'text-red-700' },
+    { label: t.hr.pay.toPay, value: sum(all, (row) => Math.max(0, row.toPay)), hint: live ? t.hr.pay.toPayLive : undefined, tone: 'text-red-700' },
     { label: t.hr.pay.debts, value: sum(all, (row) => row.debtTotal), hint: t.hr.pay.debtsHint },
   ]
   // 1024 px da "Berish kerak" ham surmasdan ko'rinsin — kataklar zichroq
@@ -84,6 +92,12 @@ export default function PayPage() {
           <StaffSearch value={search} onChange={setSearch} />
           {unset > 0 && <Toggle checked={onlyUnset} onChange={setUnsetOnly} label={t.hr.pay.onlyNotSet(unset)} />}
         </div>
+        {all.some((row) => row.problems.length > 0) && (
+          <p className="flex items-start gap-2 border-b border-neutral-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            <TriangleAlert size={14} className="mt-px shrink-0" />
+            {t.hr.pay.problemHint}
+          </p>
+        )}
         {rows.length === 0 ? (
           <div className="p-4">
             <StaffListPlaceholder icon={HandCoins} query={{ data, error: query.error }} searching={all.length > 0} />
@@ -127,7 +141,7 @@ export default function PayPage() {
                           title={t.hr.pay.setSalary}
                           className={
                             row.staff.salary === 0
-                              ? 'inline-flex cursor-pointer items-center gap-1.5 rounded-chip bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-200'
+                              ? 'inline-flex max-w-32 cursor-pointer items-center gap-1.5 rounded-chip bg-amber-100 px-2.5 py-1 text-left text-xs font-bold whitespace-normal text-amber-900 hover:bg-amber-200 xl:max-w-none'
                               : 'inline-flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-1 font-semibold hover:bg-neutral-200/70'
                           }
                         >
@@ -143,7 +157,19 @@ export default function PayPage() {
                         </button>
                       </td>
                       <td className={`${cell} text-center`}>
-                        <CameDays row={row} />
+                        <CameDays row={isFree(row) ? { ...row, planName: null } : row} />
+                        {row.problems.length > 0 && (
+                          <Link
+                            to={hr.staffPath(row.staff.id)}
+                            // qatorning o'zi ham bosiladi — ikki marta o'tilmasin
+                            onClick={(event) => event.stopPropagation()}
+                            title={t.hr.pay.problemTitle(row.problems.map(dayMonth).join(', '))}
+                            className="mx-auto mt-0.5 flex w-fit items-center gap-1 rounded-chip bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700 hover:bg-red-100"
+                          >
+                            <TriangleAlert size={11} />
+                            {t.hr.pay.problemDays(row.problems.length)}
+                          </Link>
+                        )}
                       </td>
                       <td className={right}>
                         {muted(row.salary.total)}

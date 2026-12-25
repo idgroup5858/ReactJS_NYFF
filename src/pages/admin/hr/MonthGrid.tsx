@@ -7,12 +7,14 @@ import { formatDuration } from '@/lib/format'
 import { useHr } from './hrContext'
 import { dayMonth } from './hrText'
 import StaffName from './StaffName'
+import { useFreeRow } from './useFreeRow'
 
-/** Kataklar: rang va (rangni farqlamaydiganlar uchun) belgi — kechikdi "!", kelmadi "×". */
+/** Kataklar: rang va (rangni farqlamaydiganlar uchun) belgi — kechikdi "!", kelmadi "×", ishlamadi "–". */
 const CELL: Record<HrDayStatus, { className: string; mark?: string }> = {
   present: { className: 'bg-emerald-500' },
   late: { className: 'bg-amber-400 text-black', mark: '!' },
   absent: { className: 'bg-red-500 text-white', mark: '×' },
+  notWorked: { className: 'bg-neutral-100 text-neutral-400', mark: '–' },
   leave: { className: 'bg-sky-500' },
   dayOff: { className: 'bg-neutral-200' },
   noPlan: { className: 'border border-dashed border-neutral-400' },
@@ -20,40 +22,50 @@ const CELL: Record<HrDayStatus, { className: string; mark?: string }> = {
   inactive: { className: '' },
 }
 
-/** izohdagi tartib; kelgusi va ishlamagan kunlar o'zi tushunarli — izohda yo'q */
-const LEGEND: HrDayStatus[] = ['present', 'late', 'absent', 'leave', 'dayOff', 'noPlan']
+/** izohdagi tartib; kelgusi va xodim hali (yoki endi) yo'q kunlar o'zi tushunarli — izohda yo'q */
+const LEGEND: HrDayStatus[] = ['present', 'late', 'absent', 'notWorked', 'leave', 'dayOff', 'noPlan']
 
-function DayCell({ status, title }: { status: HrDayStatus; title?: string }) {
+/** [problem] — «Kirish» yoki «Chiqish» bosilmagan: burchagida qizil nuqta. */
+function DayCell({ status, title, problem = false }: { status: HrDayStatus; title?: string; problem?: boolean }) {
   const { className, mark } = CELL[status]
   return (
-    <span title={title} aria-label={title} role={title ? 'img' : undefined} className={`mx-auto flex h-5 w-5 items-center justify-center rounded-[5px] text-xs leading-none font-black ${className}`}>
+    <span title={title} aria-label={title} role={title ? 'img' : undefined} className={`relative mx-auto flex h-5 w-5 items-center justify-center rounded-[5px] text-xs leading-none font-black ${className}`}>
       {mark}
+      {problem && <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-surface" />}
     </span>
   )
 }
 
-/** Ranglar izohi — jadvaldagi rejasiz xodim bo'lmasa "rejasiz" ham chiqmaydi. */
+/** Ranglar izohi — faqat jadvalda uchraydiganlari (hamma erkin rejada bo'lsa "Kechikdi", "Kelmadi" chiqmaydi). */
 export function GridLegend({ rows }: { rows: HrMonthRow[] }) {
   const t = useT()
   const used = new Set(rows.flatMap((row) => Object.values(row.days)))
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-neutral-600">
-      {LEGEND.filter((status) => status !== 'noPlan' || used.has(status)).map((status) => (
+      {LEGEND.filter((status) => used.has(status)).map((status) => (
         <li key={status} className="flex items-center gap-1.5">
           <DayCell status={status} />
           {t.hr.day[status]}
         </li>
       ))}
+      {rows.some((row) => row.problems.length > 0) && (
+        <li className="flex items-center gap-1.5 font-semibold text-red-700">
+          <DayCell status="present" problem />
+          {t.hr.grid.problem}
+        </li>
+      )}
     </ul>
   )
 }
 
 /**
  * Oy jadvali: xodim × kun. Jami (keldi "22 / 26", kechikdi, kelmadi, ishlagan vaqti) ism yonida — surmasdan ko'rinadi,
- * kunlar o'ngda (kartochka ichida suriladi, ism joyida qoladi). Qatorni bosganda — xodim sahifasi.
+ * kunlar o'ngda (kartochka ichida suriladi, ism joyida qoladi). Qatorni bosganda — xodim sahifasi. [checked] — kelish
+ * vaqti tekshiriladigan xodim bor; hamma erkin rejada bo'lsa "Kechikdi" va "Kelmadi" ustunlari kerak emas.
  */
-export default function MonthGrid({ days, rows }: { days: DateKey[]; rows: HrMonthRow[] }) {
+export default function MonthGrid({ days, rows, checked }: { days: DateKey[]; rows: HrMonthRow[]; checked: boolean }) {
   const t = useT()
+  const isFree = useFreeRow()
   const navigate = useNavigate()
   const { today, staffPath } = useHr()
   const totalClass = 'px-2 py-1.5 text-center text-sm whitespace-nowrap tabular-nums'
@@ -65,11 +77,15 @@ export default function MonthGrid({ days, rows }: { days: DateKey[]; rows: HrMon
         <thead className="border-b border-neutral-200">
           <tr>
             <th className={`${thClass} ${sticky}`}>{t.hr.employee}</th>
-            <th className={`${thClass} px-2! text-center!`} title={t.hr.grid.cameHint}>
+            <th className={`${thClass} px-2! text-center!`} title={checked ? t.hr.grid.cameHint : t.hr.grid.cameDays}>
               {t.hr.grid.came}
             </th>
-            <th className={`${thClass} px-2! text-center!`}>{t.hr.grid.late}</th>
-            <th className={`${thClass} px-2! text-center!`}>{t.hr.grid.absent}</th>
+            {checked && (
+              <>
+                <th className={`${thClass} px-2! text-center!`}>{t.hr.grid.late}</th>
+                <th className={`${thClass} px-2! text-center!`}>{t.hr.grid.absent}</th>
+              </>
+            )}
             <th className={`${thClass} border-r border-neutral-200 px-2! text-center!`}>{t.hr.grid.hours}</th>
             {days.map((day) => {
               const weekday = weekdayOf(day)
@@ -103,16 +119,21 @@ export default function MonthGrid({ days, rows }: { days: DateKey[]; rows: HrMon
                 />
               </td>
               <td className={totalClass}>
-                <CameDays row={row} />
+                <CameDays row={isFree(row) ? { ...row, planName: null } : row} />
               </td>
-              <td className={`${totalClass} ${row.lateDays > 0 ? 'font-bold text-amber-700' : 'text-neutral-400'}`}>{row.lateDays}</td>
-              <td className={`${totalClass} ${row.absentDays > 0 ? 'font-bold text-red-700' : 'text-neutral-400'}`}>{row.absentDays}</td>
+              {checked && (
+                <>
+                  <td className={`${totalClass} ${row.lateDays > 0 ? 'font-bold text-amber-700' : 'text-neutral-400'}`}>{row.lateDays}</td>
+                  <td className={`${totalClass} ${row.absentDays > 0 ? 'font-bold text-red-700' : 'text-neutral-400'}`}>{row.absentDays}</td>
+                </>
+              )}
               <td className={`${totalClass} border-r border-neutral-200 text-xs text-neutral-600`}>{row.workSeconds > 0 ? formatDuration(row.workSeconds, t) : '—'}</td>
               {days.map((day) => {
                 const status = row.days[day] ?? 'inactive'
+                const problem = row.problems.includes(day)
                 return (
                   <td key={day} className="px-0.5 py-1.5">
-                    <DayCell status={status} title={`${dayMonth(day)} — ${t.hr.day[status]}`} />
+                    <DayCell status={status} problem={problem} title={`${dayMonth(day)} — ${t.hr.day[status]}${problem ? `, ${t.hr.grid.problem.toLowerCase()}` : ''}`} />
                   </td>
                 )
               })}
@@ -124,11 +145,14 @@ export default function MonthGrid({ days, rows }: { days: DateKey[]; rows: HrMon
   )
 }
 
-/** "22 / 26" — kelgan kunlari / shu oydagi ish kunlari; rejasiz xodimda faqat kelgan kunlari. */
+/**
+ * "22 / 26" — kelgan kunlari / shu oydagi ish kunlari; rejasiz va erkin rejadagi xodimda (`planName: null` beriladi) —
+ * faqat kelgan kunlari.
+ */
 export function CameDays({ row }: { row: Pick<HrMonthRow, 'presentDays' | 'workDays' | 'planName'> }) {
   const t = useT()
   return (
-    <span title={t.hr.grid.cameHint} className="whitespace-nowrap tabular-nums">
+    <span title={row.planName !== null ? t.hr.grid.cameHint : t.hr.grid.cameDays} className="whitespace-nowrap tabular-nums">
       <span className="text-base font-extrabold text-emerald-700">{row.presentDays}</span>
       {row.planName !== null && <span className="font-semibold text-neutral-500"> / {row.workDays}</span>}
     </span>

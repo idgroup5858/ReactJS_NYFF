@@ -43,9 +43,13 @@ export const DAY_CHIP: Record<HrDayStatus, string> = {
   present: 'bg-emerald-50 text-emerald-700',
   late: 'bg-amber-50 text-amber-800',
   absent: 'bg-red-50 text-red-700',
+  notWorked: 'bg-neutral-100 text-neutral-500',
   leave: 'bg-sky-50 text-sky-700',
   dayOff: 'bg-neutral-100 text-neutral-500',
   future: 'bg-neutral-100 text-neutral-400',
   noPlan: 'bg-neutral-100 text-neutral-500',
   inactive: 'bg-neutral-100 text-neutral-400',
 }
+
+/** Tugma bosilmagan kun — qizil qator ustida ham ajralib tursin. */
+export const PROBLEM_CHIP = 'bg-red-100 text-red-800'

@@ -852,8 +852,15 @@ export type HrLeaveType = 'days' | 'hours'
 export type HrPaymentType = 'advance' | 'salary' | 'bonus' | 'debt'
 export type HrPaymentMethod = 'cash' | 'card' | 'corporate'
 export type HrEventStatus = 'checkIn' | 'checkOut' | 'breakOut' | 'breakIn' | 'overtimeIn' | 'overtimeOut'
-/** `inactive` — xodim qo'shilishidan oldingi / bo'shatilgandan keyingi kun; `noPlan` — rejasiz xodim kelmagan kun */
-export type HrDayStatus = 'present' | 'late' | 'absent' | 'leave' | 'dayOff' | 'future' | 'noPlan' | 'inactive'
+/**
+ * `inactive` — xodim qo'shilishidan oldingi / bo'shatilgandan keyingi kun; `noPlan` — rejasiz xodim kelmagan kun;
+ * `notWorked` — erkin rejadagi (hamma kun ish kuni, kelish vaqti tekshirilmaydi) xodim ishlamagan kun
+ */
+export type HrDayStatus = 'present' | 'late' | 'absent' | 'notWorked' | 'leave' | 'dayOff' | 'future' | 'noPlan' | 'inactive'
+/** «Chiqish» / «Kirish» bosilmagan — shu qismi pulga hisoblanmaydi, admin vaqtini qo'lda yozadi */
+export type HrDayProblem = 'noOut' | 'noIn'
+/** `done` — kirgan va chiqqan, `open` — hozir ishda */
+export type HrSegmentState = 'done' | 'open' | HrDayProblem
 
 export const HR_SHIFTS: HrShift[] = ['day', 'night', 'full']
 export const HR_PAY_TYPES: HrPayType[] = ['monthly', 'daily', 'hourly']
@@ -988,22 +995,47 @@ export interface HrTotals {
   overtimeSeconds: number
   penaltySeconds: number
   planSeconds: number
+  /** `workSeconds` ning pulga kirmagan qismi — kunlik haqda rejadagi soatdan ortig'i */
+  unpaidSeconds: number
   overtimeCount: number
   workDays: number
   presentDays: number
   absentDays: number
+  /** «Kirish» yoki «Chiqish» bosilmagan kunlar */
+  problemDays: number
 }
 
+/** Xodimning bitta kuni: kelib-ketishi, ishlagan vaqti va puli. */
 export interface HrTodayItem {
+  /** qaysi kun (tungi smenada — kirgan kuni) */
+  date: DateKey
   staffId: ID
   branchId: ID
   employeeNo: number
   fullName: string
   planName: string | null
+  /** `null` — rejasiz (qat'iy oylik): kunlik summasi yo'q */
+  payType: HrPayType | null
+  /** shu kundagi stavka; 0 — belgilanmagan */
+  salary: number
+  hourlyRate: number
   status: HrDayStatus
+  /** ruxsat kunlari — bo'sh */
+  segments: HrSegment[]
   firstIn: string | null
   lastOut: string | null
   lateSeconds: number
+  /** faqat yopilgan vaqtlar; hozir ishda turgani — `openSeconds` */
+  workSeconds: number
+  /** hozir ishda: oxirgi kirganidan shu daqiqagacha; ishda emas — `null` */
+  openSeconds: number | null
+  /** `workSeconds` uchun; rejasiz — `null` */
+  pay: number | null
+  /** `openSeconds` uchun (hozirgacha) — `pay` ga kirmaydi */
+  openPay: number
+  /** kunlik haqda rejadagi soatdan (12) ortiq ishlagani — pulga kirmaydi; hozir ishda turganniki ham */
+  unpaidSeconds: number
+  problem: HrDayProblem | null
 }
 
 export interface HrToday {
@@ -1014,6 +1046,16 @@ export interface HrToday {
   late: number
   absent: number
   onLeave: number
+  /** hozir ishda */
+  working: number
+  /** «Kirish» yoki «Chiqish» bosilmaganlar */
+  problems: number
+  /** hammasining shu kungi puli — hozir ishdagilarniki ham shu daqiqagacha; qat'iy oylikdagilar yo'q, jarima ayrilmagan */
+  pay: number
+  /** faqat bugun: kecha kirgan va hali chiqmaganlar (tungi smena) — puli kechagi kunda */
+  openBefore: HrTodayItem[]
+  /** faqat bugun: kecha tugmasi bosilmaganlar soni — bugungi ekranda ham eslatib turiladi */
+  problemsBefore: number
   items: HrTodayItem[]
 }
 
@@ -1022,6 +1064,8 @@ export interface HrMonthRow {
   planName: string | null
   payType: HrPayType | null
   days: Record<DateKey, HrDayStatus>
+  /** «Kirish» yoki «Chiqish» bosilmagan kunlar — pulga to'liq kirmagan */
+  problems: DateKey[]
   /** kechikkan kunlar ham */
   presentDays: number
   lateDays: number
@@ -1050,9 +1094,20 @@ export interface HrMonth {
 }
 
 export interface HrMark {
+  /** tungi smenada chiqish — keyingi kun */
+  date: DateKey
   time: string
   status: HrEventStatus
   label: string | null
+  /** admin qo'lda yozgan */
+  manual: boolean
+}
+
+/** Kunning o'tishi (hisobdan chiqarilganlari ham). */
+export interface HrDayEvent extends HrMark {
+  occurredAt: string
+  /** admin hisobdan chiqargan — adashib bosilgan */
+  ignored: boolean
 }
 
 export interface HrSegment {
@@ -1065,6 +1120,7 @@ export interface HrSegment {
   workSeconds: number
   isOvertime: boolean
   isLeave: boolean
+  state: HrSegmentState
 }
 
 export interface HrDay {
@@ -1073,18 +1129,40 @@ export interface HrDay {
   status: HrDayStatus
   leave: { id: ID; type: HrLeaveType; comment: string | null } | null
   segments: HrSegment[]
-  events: HrMark[]
+  events: HrDayEvent[]
   firstIn: string | null
   lastOut: string | null
   workSeconds: number
   penaltySeconds: number
   overtimeSeconds: number
+  /** hozir ishda — `HrTodayItem` dagidek */
+  openSeconds: number | null
+  /** jarimasiz (u oy bo'yicha); rejasiz — `null` */
+  pay: number | null
+  openPay: number
+  /** `HrTodayItem` dagidek */
+  unpaidSeconds: number
+  problem: HrDayProblem | null
+}
+
+/** Avvalgi haq sharti — [to] kunigacha (shu kun ham) amal qilgan. */
+export interface HrPastTerms {
+  to: DateKey
+  salary: number
+  overtimeRate: number
+  overtimeType: HrOvertimeType
+  planId: ID | null
+  planName: string | null
+  payType: HrPayType | null
+  penaltyEnabled: boolean
 }
 
 /** Xodimning kunma-kun davomati va shu oraliq uchun hisob. */
 export interface HrAttendance {
   staff: HrStaff
   plan: HrPlan | null
+  /** eskisi birinchi; hozirgisi — `staff` da */
+  pastTerms: HrPastTerms[]
   days: HrDay[]
   totals: HrTotals
   salary: HrSalary
@@ -1114,6 +1192,8 @@ export interface HrEventRow {
   time: string
   status: HrEventStatus
   label: string | null
+  manual: boolean
+  ignored: boolean
 }
 
 /** HR boti xabarlari: hammasi / faqat Kirish va Chiqish / kunning birinchi Kirishi va birinchi Chiqishi. */

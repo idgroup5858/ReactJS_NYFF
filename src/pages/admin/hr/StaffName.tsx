@@ -11,13 +11,15 @@ type Props = {
   /** berilmasa — reja ko'rsatilmaydi; `null` — "Rejasiz" */
   planName?: string | null
   dismissed?: boolean
+  /** shu kuni ishlamagan — ko'zga tashlanmasin */
+  quiet?: boolean
 }
 
 /**
  * Jadval qatoridagi xodim: ismi (xodim sahifasiga havola), ostida tabel raqami, hamma filial ko'rilayotganda filiali
  * va ish rejasi.
  */
-export default function StaffName({ staffId, name, employeeNo, branchId, planName, dismissed = false }: Props) {
+export default function StaffName({ staffId, name, employeeNo, branchId, planName, dismissed = false, quiet = false }: Props) {
   const t = useT()
   const { branchId: chosen, branchName, staffPath } = useHr()
   const details = [`№${employeeNo}`, chosen === undefined ? branchName(branchId) : null, planName === undefined ? null : (planName ?? t.hr.noPlan)]
@@ -27,7 +29,7 @@ export default function StaffName({ staffId, name, employeeNo, branchId, planNam
         to={staffPath(staffId)}
         // qatorning o'zi ham bosiladi — ikki marta o'tilmasin
         onClick={(event) => event.stopPropagation()}
-        className="block truncate font-semibold text-neutral-900 hover:underline"
+        className={`block truncate hover:underline ${quiet ? 'font-medium text-neutral-500' : 'font-semibold text-neutral-900'}`}
         title={name}
       >
         {name}

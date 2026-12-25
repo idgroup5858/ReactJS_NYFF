@@ -93,11 +93,13 @@ export const router = createBrowserRouter([
             { path: 'xodimlar', lazy: async () => ({ Component: (await import('@/pages/admin/StaffPage')).default }) },
             {
               // HR davomat: tablar; xodim sahifasi — ochilgan tab ichida (`/admin/hr/oylik/xodim/:staffId`), tab ota sahifa
-              // bo'lib qoladi (qidiruvi va sahifasi saqlanadi). Birinchi tab `index` emas, bo'sh `path` — ichida xodim bor
+              // bo'lib qoladi (qidiruvi va sahifasi saqlanadi). Birinchi tab ("Kunlik") `index` emas, bo'sh `path` — ichida
+              // xodim bor
               path: 'hr',
               lazy: async () => ({ Component: (await import('@/pages/admin/hr/HrLayout')).default }),
               children: [
-                { path: '', lazy: async () => ({ Component: (await import('@/pages/admin/hr/AttendancePage')).default }), children: [hrStaffRoute()] },
+                { path: '', lazy: async () => ({ Component: (await import('@/pages/admin/hr/DayPage')).default }), children: [hrStaffRoute()] },
+                { path: 'davomat', lazy: async () => ({ Component: (await import('@/pages/admin/hr/AttendancePage')).default }), children: [hrStaffRoute()] },
                 { path: 'oylik', lazy: async () => ({ Component: (await import('@/pages/admin/hr/PayPage')).default }), children: [hrStaffRoute()] },
                 { path: 'ruxsat', lazy: async () => ({ Component: (await import('@/pages/admin/hr/LeavesPage')).default }), children: [hrStaffRoute()] },
                 { path: 'reja', lazy: async () => ({ Component: (await import('@/pages/admin/hr/PlansPage')).default }) },

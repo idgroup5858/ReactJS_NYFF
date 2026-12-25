@@ -10,6 +10,7 @@ import { errorMessage, useT } from '@/i18n'
 import { confirmDialog, showToast } from '@/lib/swal'
 import ListPlaceholder from '../orders/ListPlaceholder'
 import { useHr } from './hrContext'
+import { planTime } from './hrPlan'
 import { clockRange, workDaysText } from './hrText'
 import PlanModal from './PlanModal'
 
@@ -17,7 +18,7 @@ function PlanCard({ plan, onEdit, onRemove }: { plan: HrPlan; onEdit: () => void
   const t = useT()
   const { branchName } = useHr()
   const times = [
-    { label: t.hr.plans.work, value: clockRange(plan.checkIn, plan.checkOut), penalty: plan.checkPenalty },
+    { label: t.hr.plans.work, value: planTime(plan, t), penalty: plan.checkPenalty },
     plan.breakStart && { label: t.hr.plans.break, value: clockRange(plan.breakStart, plan.breakEnd), penalty: plan.breakPenalty },
     plan.overtimeIn && { label: t.hr.plans.overtime, value: clockRange(plan.overtimeIn, plan.overtimeOut), penalty: plan.overtimePenalty },
   ].filter((row) => !!row)
@@ -88,8 +89,8 @@ export default function PlansPage() {
     try {
       await api.hr.removePlan(plan.id)
     } catch (error) {
-      // soni 0 bo'lsa ham band — ishdan bo'shatilgan xodimga biriktirilgan (soniga ular kirmaydi)
-      showToast(error instanceof ApiError && error.code === 'in_use' ? t.hr.plans.inUseDismissed : errorMessage(error), 'error')
+      // soni 0 bo'lsa ham band — bo'shatilgan xodimda yoki kimningdir avvalgi shartida (soniga ular kirmaydi)
+      showToast(error instanceof ApiError && error.code === 'in_use' ? t.hr.plans.inUsePast : errorMessage(error), 'error')
     }
   }
 

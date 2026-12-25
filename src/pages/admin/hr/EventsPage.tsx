@@ -28,7 +28,10 @@ const CHIP: Record<HrEventStatus, string> = {
   overtimeOut: 'bg-sky-50 text-sky-700',
 }
 
-/** Terminallardan o'tishlar: kim, qachon, qaysi filialda; yangisi birinchi. Bugun ko'rilayotganda o'zi yangilanadi. */
+/**
+ * O'tishlar: kim, qachon, qaysi filialda; yangisi birinchi. Admin qo'lda yozgani belgilangan, hisobdan chiqargani —
+ * chizilgan. Bugun ko'rilayotganda o'zi yangilanadi.
+ */
 export default function EventsPage() {
   const t = useT()
   const hr = useHr()
@@ -69,16 +72,27 @@ export default function EventsPage() {
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {items.map((event) => (
-                  <tr key={`${event.staffId}-${event.occurredAt}-${event.status}`}>
+                  <tr key={`${event.staffId}-${event.occurredAt}-${event.status}`} title={event.ignored ? t.hr.events.ignoredTitle : undefined}>
                     <td className={`${tdClass} tabular-nums`}>
-                      <span className="font-bold">{formatClock(event.time)}</span>
+                      <span className={event.ignored ? 'text-neutral-400 line-through' : 'font-bold'}>{formatClock(event.time)}</span>
                       <span className="block text-xs text-neutral-500">{formatDateKey(event.date)}</span>
                     </td>
                     <td className="max-w-36 min-w-36 px-3 py-2 sm:max-w-64 sm:min-w-40">
                       <StaffName staffId={event.staffId} name={event.fullName} employeeNo={event.employeeNo} branchId={event.branchId} />
                     </td>
-                    <td className={tdClass}>
-                      <span className={`rounded-chip px-2 py-0.5 text-[11px] font-bold ${CHIP[event.status]}`}>{event.label || t.hr.event[event.status]}</span>
+                    <td className={`${tdClass} whitespace-normal!`}>
+                      {/* telefonda belgilar tugma ostiga tushadi — jadval kengayib ketmasin */}
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className={`rounded-chip px-2 py-0.5 text-[11px] font-bold whitespace-nowrap ${event.ignored ? 'bg-neutral-100 text-neutral-400 line-through' : CHIP[event.status]}`}>
+                          {event.label || t.hr.event[event.status]}
+                        </span>
+                        {event.manual && (
+                          <span title={t.hr.events.manualTitle} className="rounded-chip bg-neutral-100 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-neutral-600">
+                            {t.hr.events.manual}
+                          </span>
+                        )}
+                        {event.ignored && <span className="text-xs text-neutral-500">{t.hr.events.ignored}</span>}
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -266,9 +266,9 @@ export const useOverview = (options: HookOptions = {}) =>
 export const useHrBranches = (options: HookOptions = {}) =>
   useQuery(on('hr:branches', options), () => http.get<HrBranchLink[]>('/hr-admin/branches'), options)
 
-/** Bugun kim keldi, kechikdi, kelmadi, ruxsatda; [branchId] berilmasa — hamma filial. */
-export const useHrToday = (branchId?: ID, options: HookOptions = {}) =>
-  useQuery(on(keyOf('hr:today', { branchId }), options), () => http.get<HrToday>('/hr-admin/today', { branchId }), options)
+/** Bir kun ([date] berilmasa — bugun): kim keldi, qancha ishladi, qancha pul bo'ldi; [branchId] berilmasa — hamma filial. */
+export const useHrToday = (params: { date?: DateKey; branchId?: ID }, options: HookOptions = {}) =>
+  useQuery(on(keyOf('hr:today', params), options), () => http.get<HrToday>('/hr-admin/today', params), options)
 
 /** Bir oy: har xodimning kunlari, jami va oyligi (sahifalanmaydi — qidiruv va sahifalash ekranda). */
 export const useHrMonth = (params: { month: string; branchId?: ID }, options: HookOptions = {}) =>
@@ -279,12 +279,12 @@ export const useHrStaff = (branchId?: ID, options: HookOptions = {}) =>
   useQuery(on(keyOf('hr:staff', { branchId }), options), () => http.get<HrStaff[]>('/hr-admin/staff', { branchId }), options)
 
 /** Xodimning kunma-kun davomati; [includeLeave] — ruxsat kunlari ham oylikka qo'shilgan hisob. */
-export const useHrAttendance = (staffId: ID, params: { from: DateKey; to: DateKey; includeLeave?: boolean }) =>
-  useQuery(keyOf(`hr:attendance:${staffId}`, params), () => http.get<HrAttendance>(`/hr-admin/staff/${staffId}/attendance`, params))
+export const useHrAttendance = (staffId: ID, params: { from: DateKey; to: DateKey; includeLeave?: boolean }, options: HookOptions = {}) =>
+  useQuery(on(keyOf(`hr:attendance:${staffId}`, params), options), () => http.get<HrAttendance>(`/hr-admin/staff/${staffId}/attendance`, params), options)
 
 /** Xodimning bir oylik puli va shu oy to'lovlari. */
-export const useHrStaffMonth = (staffId: ID, month: string) =>
-  useQuery(keyOf(`hr:pay:${staffId}`, { month }), () => http.get<HrStaffMonth>(`/hr-admin/staff/${staffId}/month`, { month }))
+export const useHrStaffMonth = (staffId: ID, month: string, options: HookOptions = {}) =>
+  useQuery(on(keyOf(`hr:pay:${staffId}`, { month }), options), () => http.get<HrStaffMonth>(`/hr-admin/staff/${staffId}/month`, { month }), options)
 
 export const useHrPlans = () => useQuery('hr:plans', () => http.get<HrPlan[]>('/hr-admin/plans'))
 
